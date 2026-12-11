@@ -1,0 +1,184 @@
+package com.example
+
+import com.example.data.agnes.AgnesApiClient
+import com.example.data.agnes.AgnesCapabilities
+import com.example.data.agnes.AgnesCreateResult
+import com.example.data.agnes.AgnesGenerationMode
+import com.example.data.agnes.AgnesKeyValidationResult
+import com.example.data.agnes.AgnesPollResult
+import com.example.data.agnes.AgnesVideoCreateRequest
+import com.example.data.agnes.AgnesVideoModel
+import com.example.data.local.DurationPlanner
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
+
+class ExampleUnitTest {
+
+    private val client = AgnesApiClient()
+
+    @Test
+    fun `duration planner solves all presets with documented Agnes durations`() {
+        val validSet = AgnesCapabilities.supportedDurations.toSet()
+        listOf(15, 30, 60, 120, 300, 19, 27, 43, 75, 9).forEach { target ->
+            val plan = DurationPlanner.planSceneDurations(target)
+            assertEquals("Target $target sum mismatch", target, plan.sum())
+            assertTrue("Target $target used undocumented chunk: $plan", plan.all { it in validSet })
+        }
+    }
+
+    @Test
+    fun `flash model rejects 2K resolution and video references`() {
+        val badResReq = AgnesVideoCreateRequest(
+            model = AgnesVideoModel.FLASH.id,
+            prompt = "Test scene",
+            mode = AgnesGenerationMode.TEXT.apiValue,
+            seconds = 5,
+            size = "2K",
+            aspectRatio = "16:9"
+        )
+        assertNotNull(client.validateRequestAgainstCatalog(badResReq))
+
+        val badVideoRefReq = AgnesVideoCreateRequest(
+            model = AgnesVideoModel.FLASH.id,
+            prompt = "Test ref",
+            mode = AgnesGenerationMode.REFERENCE.apiValue,
+            seconds = 5,
+            size = "720P",
+            videos = listOf("https://example.com/ref.mp4")
+        )
+        assertNotNull(client.validateRequestAgainstCatalog(badVideoRefReq))
+    }
+
+    @Test
+    fun `standard model accepts 2K, 8 images, and 1 video reference`() {
+        val okReq = AgnesVideoCreateRequest(
+            model = AgnesVideoModel.STANDARD.id,
+            prompt = "High-res cinematic shot",
+            mode = AgnesGenerationMode.REFERENCE.apiValue,
+            seconds = 10,
+            size = "2K",
+            aspectRatio = "21:9",
+            images = List(8) { "https://example.com/img$it.jpg" },
+            audios = List(3) { "https://example.com/aud$it.mp3" },
+            videos = listOf("https://example.com/ref.mp4"),
+            n = 1
+        )
+        assertNull(client.validateRequestAgainstCatalog(okReq))
+
+        val tooManyVideos = okReq.copy(videos = listOf("https://a.mp4", "https://b.mp4"))
+        assertNotNull(client.validateRequestAgainstCatalog(tooManyVideos))
+    }
+
+    @Test
+    fun `request json serialization emits only documented Agnes fields`() {
+        val documentedKeys = setOf(
+            "model", "prompt", "mode", "seconds", "size", "aspect_ratio",
+            "seed", "first_frame", "last_frame", "images", "audios", "videos", "n"
+        )
+        val req = AgnesVideoCreateRequest(
+            model = AgnesVideoModel.STANDARD.id,
+            prompt = "Sunrise over mountains",
+            mode = AgnesGenerationMode.KEYFRAME.apiValue,
+            seconds = 8,
+            size = "1080P",
+            aspectRatio = "16:9",
+            seed = 42L,
+            firstFrame = "data:image/jpeg;base64,AAA",
+            lastFrame = "data:image/jpeg;base64,BBB",
+            n = 1
+        )
+        val encoded = AgnesVideoCreateRequest.jsonFormatter.encodeToString(req)
+        val obj = AgnesVideoCreateRequest.jsonFormatter.parseToJsonElement(encoded).jsonObject
+        assertTrue(obj.keys.all { it in documentedKeys })
+        assertEquals("\"keyframe\"", obj["mode"].toString())
+        assertEquals("\"1080P\"", obj["size"].toString())
+    }
+
+    @Test
+    fun `agnes api client authenticates, creates video, and polls status over HTTP`() = runBlocking {
+        val postCalls = AtomicInteger(0)
+        val pollCalls = AtomicInteger(0)
+        var capturedAuthHeader = ""
+        var capturedBody = ""
+
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1/videos") { exchange ->
+            postCalls.incrementAndGet()
+            capturedAuthHeader = exchange.requestHeaders.getFirst("Authorization").orEmpty()
+            capturedBody = exchange.requestBody.bufferedReader().readText()
+            val resp = """{"video_id":"vid_test_001","status":"queued"}"""
+            exchange.sendResponseHeaders(200, resp.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(resp.toByteArray()) }
+        }
+        server.createContext("/agnesapi") { exchange ->
+            val auth = exchange.requestHeaders.getFirst("Authorization").orEmpty()
+            val query = exchange.requestURI.rawQuery.orEmpty()
+            if (auth != "Bearer secret_user_key") {
+                val resp = """{"error":{"message":"Invalid API key"}}"""
+                exchange.sendResponseHeaders(401, resp.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(resp.toByteArray()) }
+                return@createContext
+            }
+            if (query.contains("auth_validation_probe")) {
+                val resp = """{"error":{"message":"Video not found"}}"""
+                exchange.sendResponseHeaders(404, resp.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(resp.toByteArray()) }
+                return@createContext
+            }
+            val count = pollCalls.incrementAndGet()
+            val resp = if (count == 1) {
+                """{"video_id":"vid_test_001","status":"in_progress","progress":55}"""
+            } else {
+                """{"video_id":"vid_test_001","status":"completed","progress":100,"url":"https://cdn.agnes-ai.com/vid_test_001.mp4"}"""
+            }
+            exchange.sendResponseHeaders(200, resp.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(resp.toByteArray()) }
+        }
+        server.start()
+
+        try {
+            val localClient = AgnesApiClient(baseUrl = "http://127.0.0.1:${server.address.port}")
+
+            val badKey = localClient.validateApiKey("wrong_key")
+            assertTrue(badKey is AgnesKeyValidationResult.Invalid)
+
+            val goodKey = localClient.validateApiKey("secret_user_key")
+            assertTrue(goodKey is AgnesKeyValidationResult.Valid)
+
+            val created = localClient.createVideo(
+                apiKey = "secret_user_key",
+                requestPayload = AgnesVideoCreateRequest(
+                    model = AgnesVideoModel.FLASH.id,
+                    prompt = "Slow ocean dawn",
+                    mode = AgnesGenerationMode.TEXT.apiValue,
+                    seconds = 5,
+                    size = "720P",
+                    aspectRatio = "16:9",
+                    n = 1
+                )
+            )
+            assertTrue(created is AgnesCreateResult.Success)
+            assertEquals("vid_test_001", (created as AgnesCreateResult.Success).videoId)
+            assertEquals("Bearer secret_user_key", capturedAuthHeader)
+            assertEquals(1, postCalls.get())
+            assertTrue(capturedBody.contains("\"model\":\"agnes-video-2.5-flash\""))
+
+            val poll1 = localClient.pollVideoStatus("secret_user_key", "vid_test_001", AgnesVideoModel.FLASH.id)
+            assertTrue(poll1 is AgnesPollResult.Status && poll1.status == "in_progress")
+
+            val poll2 = localClient.pollVideoStatus("secret_user_key", "vid_test_001", AgnesVideoModel.FLASH.id)
+            assertTrue(poll2 is AgnesPollResult.Status && poll2.status == "completed" && poll2.url == "https://cdn.agnes-ai.com/vid_test_001.mp4")
+        } finally {
+            server.stop(0)
+        }
+    }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Agnes Studio",
+  "description": "AI Video Creation Studio with Agnes AI Video API, intelligent multi-scene continuation, media management, timeline editing, and Gemini creative tools.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

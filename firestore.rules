@@ -1,0 +1,191 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidModel(model) {
+      return model in ['agnes-video-2.5-flash', 'agnes-video-2.5'];
+    }
+
+    function isValidMode(mode) {
+      return mode in ['text', 'img2video', 'keyframe', 'reference'];
+    }
+
+    function isValidAspectRatio(ratio) {
+      return ratio in ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9'];
+    }
+
+    function isValidResolution(res) {
+      return res in ['720P', '1080P', '1K', '2K'];
+    }
+
+    function isValidAgnesConnection(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.connected is bool &&
+             data.keyHint is string && data.keyHint.size() <= 24 &&
+             isValidModel(data.preferredModel) &&
+             data.validationStatus in ['VALIDATED', 'INVALID', 'DISCONNECTED'] &&
+             (!('lastValidatedAt' in data) || (data.lastValidatedAt is timestamp && data.lastValidatedAt <= request.time)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidStudioProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.projectType in ['LONG_VIDEO', 'SINGLE_VIDEO'] &&
+             isValidModel(data.model) &&
+             isValidAspectRatio(data.aspectRatio) &&
+             isValidResolution(data.resolution) &&
+             data.targetDurationSec is int && data.targetDurationSec >= 4 && data.targetDurationSec <= 3600 &&
+             data.sceneCount is int && data.sceneCount >= 1 && data.sceneCount <= 100 &&
+             data.completedScenes is int && data.completedScenes >= 0 && data.completedScenes <= 100 &&
+             data.status in ['DRAFT', 'RUNNING', 'PAUSED', 'COMPLETED', 'FAILED', 'CANCELLED'] &&
+             (!('continuityCharacters' in data) || (data.continuityCharacters is string && data.continuityCharacters.size() <= 1000)) &&
+             (!('continuityClothing' in data) || (data.continuityClothing is string && data.continuityClothing.size() <= 500)) &&
+             (!('continuityEnvironment' in data) || (data.continuityEnvironment is string && data.continuityEnvironment.size() <= 500)) &&
+             (!('continuityTimeOfDay' in data) || (data.continuityTimeOfDay is string && data.continuityTimeOfDay.size() <= 100)) &&
+             (!('continuityLighting' in data) || (data.continuityLighting is string && data.continuityLighting.size() <= 300)) &&
+             (!('continuityVisualStyle' in data) || (data.continuityVisualStyle is string && data.continuityVisualStyle.size() <= 300)) &&
+             (!('continuityCameraStyle' in data) || (data.continuityCameraStyle is string && data.continuityCameraStyle.size() <= 300)) &&
+             (!('exportedVideoUri' in data) || (data.exportedVideoUri is string && data.exportedVideoUri.size() <= 1000)) &&
+             (!('lastError' in data) || (data.lastError is string && data.lastError.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProjectScene(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+             data.projectId is string && data.projectId == projectId &&
+             data.orderIndex is int && data.orderIndex >= 0 && data.orderIndex <= 200 &&
+             data.durationSec is int && data.durationSec >= 4 && data.durationSec <= 12 &&
+             isValidMode(data.mode) &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+             (!('cameraInstruction' in data) || (data.cameraInstruction is string && data.cameraInstruction.size() <= 500)) &&
+             (!('lightingInstruction' in data) || (data.lightingInstruction is string && data.lightingInstruction.size() <= 500)) &&
+             (!('sceneObjective' in data) || (data.sceneObjective is string && data.sceneObjective.size() <= 1000)) &&
+             (!('sceneSummary' in data) || (data.sceneSummary is string && data.sceneSummary.size() <= 1000)) &&
+             data.status in ['PENDING', 'QUEUED', 'IN_PROGRESS', 'DOWNLOADING', 'VALIDATING', 'COMPLETED', 'FAILED'] &&
+             (!('agnesVideoId' in data) || (data.agnesVideoId is string && data.agnesVideoId.size() <= 200)) &&
+             (!('resultUrl' in data) || (data.resultUrl is string && data.resultUrl.size() <= 2000)) &&
+             (!('localVideoPath' in data) || (data.localVideoPath is string && data.localVideoPath.size() <= 1000)) &&
+             (!('firstFramePath' in data) || (data.firstFramePath is string && data.firstFramePath.size() <= 1000)) &&
+             (!('lastFramePath' in data) || (data.lastFramePath is string && data.lastFramePath.size() <= 1000)) &&
+             (!('sourceFrameSceneId' in data) || (data.sourceFrameSceneId is string && data.sourceFrameSceneId.size() <= 128)) &&
+             data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+             data.trimStartMs is int && data.trimStartMs >= 0 && data.trimStartMs <= 60000 &&
+             data.trimEndMs is int && data.trimEndMs >= 0 && data.trimEndMs <= 60000 &&
+             (!('subtitleText' in data) || (data.subtitleText is string && data.subtitleText.size() <= 500)) &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGenerationRecord(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128)) &&
+             (!('sceneId' in data) || (data.sceneId is string && data.sceneId.size() <= 128)) &&
+             data.model is string && data.model.size() >= 1 && data.model.size() <= 100 &&
+             isValidMode(data.mode) &&
+             data.prompt is string && data.prompt.size() >= 1 && data.prompt.size() <= 4000 &&
+             data.seconds is int && data.seconds >= 4 && data.seconds <= 12 &&
+             data.size is string && data.size.size() >= 1 && data.size.size() <= 20 &&
+             isValidAspectRatio(data.aspectRatio) &&
+             (!('seed' in data) || data.seed is int) &&
+             (!('agnesVideoId' in data) || (data.agnesVideoId is string && data.agnesVideoId.size() <= 200)) &&
+             data.status in ['queued', 'in_progress', 'completed', 'failed'] &&
+             data.progress is int && data.progress >= 0 && data.progress <= 100 &&
+             (!('resultUrl' in data) || (data.resultUrl is string && data.resultUrl.size() <= 2000)) &&
+             (!('localFilePath' in data) || (data.localFilePath is string && data.localFilePath.size() <= 1000)) &&
+             (!('thumbnailPath' in data) || (data.thumbnailPath is string && data.thumbnailPath.size() <= 1000)) &&
+             (!('errorMessage' in data) || (data.errorMessage is string && data.errorMessage.size() <= 500)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(settingId);
+      allow create: if isOwner(userId) && isValidId(settingId) &&
+                       incoming().keys().hasAll(['userId', 'connected', 'keyHint', 'preferredModel', 'validationStatus', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'connected', 'keyHint', 'preferredModel', 'validationStatus', 'lastValidatedAt', 'createdAt', 'updatedAt']) &&
+                       isValidAgnesConnection(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(settingId) &&
+                       isValidAgnesConnection(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['connected', 'keyHint', 'preferredModel', 'validationStatus', 'lastValidatedAt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(settingId);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) && isValidId(projectId) &&
+                       incoming().keys().hasAll(['userId', 'title', 'projectType', 'model', 'aspectRatio', 'resolution', 'targetDurationSec', 'sceneCount', 'completedScenes', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'title', 'projectType', 'model', 'aspectRatio', 'resolution', 'targetDurationSec', 'sceneCount', 'completedScenes', 'status', 'continuityCharacters', 'continuityClothing', 'continuityEnvironment', 'continuityTimeOfDay', 'continuityLighting', 'continuityVisualStyle', 'continuityCameraStyle', 'exportedVideoUri', 'lastError', 'createdAt', 'updatedAt']) &&
+                       isValidStudioProject(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(projectId) &&
+                       isValidStudioProject(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'model', 'aspectRatio', 'resolution', 'targetDurationSec', 'sceneCount', 'completedScenes', 'status', 'continuityCharacters', 'continuityClothing', 'continuityEnvironment', 'continuityTimeOfDay', 'continuityLighting', 'continuityVisualStyle', 'continuityCameraStyle', 'exportedVideoUri', 'lastError', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+
+      match /scenes/{sceneId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId);
+        allow create: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId) &&
+                         exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)) &&
+                         incoming().keys().hasAll(['userId', 'projectId', 'orderIndex', 'durationSec', 'mode', 'prompt', 'status', 'progress', 'trimStartMs', 'trimEndMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'projectId', 'orderIndex', 'durationSec', 'mode', 'prompt', 'cameraInstruction', 'lightingInstruction', 'sceneObjective', 'sceneSummary', 'status', 'agnesVideoId', 'resultUrl', 'localVideoPath', 'firstFramePath', 'lastFramePath', 'sourceFrameSceneId', 'progress', 'trimStartMs', 'trimEndMs', 'subtitleText', 'errorMessage', 'createdAt', 'updatedAt']) &&
+                         isValidProjectScene(incoming(), userId, projectId);
+        allow update: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId) &&
+                         isValidProjectScene(incoming(), userId, projectId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().projectId == existing().projectId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['orderIndex', 'durationSec', 'mode', 'prompt', 'cameraInstruction', 'lightingInstruction', 'sceneObjective', 'sceneSummary', 'status', 'agnesVideoId', 'resultUrl', 'localVideoPath', 'firstFramePath', 'lastFramePath', 'sourceFrameSceneId', 'progress', 'trimStartMs', 'trimEndMs', 'subtitleText', 'errorMessage', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(sceneId);
+      }
+    }
+
+    match /users/{userId}/generations/{generationId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(generationId);
+      allow create: if isOwner(userId) && isValidId(generationId) &&
+                       incoming().keys().hasAll(['userId', 'model', 'mode', 'prompt', 'seconds', 'size', 'aspectRatio', 'status', 'progress', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'projectId', 'sceneId', 'model', 'mode', 'prompt', 'seconds', 'size', 'aspectRatio', 'seed', 'agnesVideoId', 'status', 'progress', 'resultUrl', 'localFilePath', 'thumbnailPath', 'errorMessage', 'createdAt', 'updatedAt']) &&
+                       isValidGenerationRecord(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(generationId) &&
+                       isValidGenerationRecord(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['agnesVideoId', 'status', 'progress', 'resultUrl', 'localFilePath', 'thumbnailPath', 'errorMessage', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(generationId);
+    }
+  }
+}

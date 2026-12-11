@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">استودیو اگنس</string>
+    <string name="studio_tagline">استودیوی هوشمند تولید ویدئو و فیلم‌سازی طولانی</string>
+    <string name="nav_home">استودیو</string>
+    <string name="nav_create">تولید</string>
+    <string name="nav_long_video">کارگردان</string>
+    <string name="nav_vault">رسانه‌ها</string>
+    <string name="nav_projects">پروژه‌ها</string>
+    <string name="nav_gallery">گالری</string>
+    <string name="nav_history">تاریخچه</string>
+    <string name="nav_settings">تنظیمات</string>
+    <string name="sign_in_google">ورود با حساب گوگل</string>
+    <string name="api_setup_title">اتصال به هوش مصنوعی اگنس</string>
+    <string name="api_setup_subtitle">کلید API شخصی اگنس خود را یک‌بار وارد کنید. کلید شما به‌صورت رمزنگاری‌شده با Android Keystore نگهداری می‌شود.</string>
+    <string name="validate_and_connect">اعتبارسنجی و اتصال</string>
+    <string name="connected_status">متصل</string>
+    <string name="disconnected_status">متصل نیست</string>
+    <string name="mode_text">متن به ویدئو</string>
+    <string name="mode_img2video">تصویر به ویدئو</string>
+    <string name="mode_keyframe">فریم اول و آخر</string>
+    <string name="mode_reference">مرجع چندرسانه‌ای</string>
+    <string name="generate_video">تولید ویدئو</string>
+    <string name="export_mp4">خروجی MP4</string>
+    <string name="save_gallery">ذخیره در گالری</string>
+    <string name="start_production">شروع تولید خودکار</string>
+</resources>

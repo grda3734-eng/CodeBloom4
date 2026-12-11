@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "AgnesConnection": {
+      "title": "AgnesConnection",
+      "description": "Non-secret Agnes AI connection status and preferences for the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "connected": { "type": "boolean", "description": "Whether a validated personal key is configured locally." },
+        "keyHint": { "type": "string", "description": "Masked last-4 hint of the key (never the key itself)." },
+        "preferredModel": { "type": "string", "enum": ["agnes-video-2.5-flash", "agnes-video-2.5"] },
+        "validationStatus": { "type": "string", "enum": ["VALIDATED", "INVALID", "DISCONNECTED"] },
+        "lastValidatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "connected", "keyHint", "preferredModel", "validationStatus", "createdAt", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Single or multi-scene long video production project.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "projectType": { "type": "string", "enum": ["LONG_VIDEO", "SINGLE_VIDEO"] },
+        "model": { "type": "string", "enum": ["agnes-video-2.5-flash", "agnes-video-2.5"] },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"] },
+        "resolution": { "type": "string", "enum": ["720P", "1080P", "1K", "2K"] },
+        "targetDurationSec": { "type": "integer" },
+        "sceneCount": { "type": "integer" },
+        "completedScenes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["DRAFT", "RUNNING", "PAUSED", "COMPLETED", "FAILED", "CANCELLED"] },
+        "continuityCharacters": { "type": "string" },
+        "continuityClothing": { "type": "string" },
+        "continuityEnvironment": { "type": "string" },
+        "continuityTimeOfDay": { "type": "string" },
+        "continuityLighting": { "type": "string" },
+        "continuityVisualStyle": { "type": "string" },
+        "continuityCameraStyle": { "type": "string" },
+        "exportedVideoUri": { "type": "string" },
+        "lastError": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "projectType", "model", "aspectRatio", "resolution", "targetDurationSec", "sceneCount", "completedScenes", "status", "createdAt", "updatedAt"]
+    },
+    "ProjectScene": {
+      "title": "ProjectScene",
+      "description": "Individual 4-12s scene in a studio project.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "orderIndex": { "type": "integer" },
+        "durationSec": { "type": "integer" },
+        "mode": { "type": "string", "enum": ["text", "img2video", "keyframe", "reference"] },
+        "prompt": { "type": "string" },
+        "cameraInstruction": { "type": "string" },
+        "lightingInstruction": { "type": "string" },
+        "sceneObjective": { "type": "string" },
+        "sceneSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "QUEUED", "IN_PROGRESS", "DOWNLOADING", "VALIDATING", "COMPLETED", "FAILED"] },
+        "agnesVideoId": { "type": "string" },
+        "resultUrl": { "type": "string" },
+        "localVideoPath": { "type": "string" },
+        "firstFramePath": { "type": "string" },
+        "lastFramePath": { "type": "string" },
+        "sourceFrameSceneId": { "type": "string" },
+        "progress": { "type": "integer" },
+        "trimStartMs": { "type": "integer" },
+        "trimEndMs": { "type": "integer" },
+        "subtitleText": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "orderIndex", "durationSec", "mode", "prompt", "status", "progress", "trimStartMs", "trimEndMs", "createdAt", "updatedAt"]
+    },
+    "GenerationRecord": {
+      "title": "GenerationRecord",
+      "description": "Historical log and gallery entry of a video generation request.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "sceneId": { "type": "string" },
+        "model": { "type": "string" },
+        "mode": { "type": "string", "enum": ["text", "img2video", "keyframe", "reference"] },
+        "prompt": { "type": "string" },
+        "seconds": { "type": "integer" },
+        "size": { "type": "string" },
+        "aspectRatio": { "type": "string" },
+        "seed": { "type": "integer" },
+        "agnesVideoId": { "type": "string" },
+        "status": { "type": "string", "enum": ["queued", "in_progress", "completed", "failed"] },
+        "progress": { "type": "integer" },
+        "resultUrl": { "type": "string" },
+        "localFilePath": { "type": "string" },
+        "thumbnailPath": { "type": "string" },
+        "errorMessage": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "model", "mode", "prompt", "seconds", "size", "aspectRatio", "status", "progress", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AgnesConnection" },
+      "description": "User Agnes AI non-secret connection status and preferences."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "User video production projects."
+    },
+    "/users/{userId}/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/ProjectScene" },
+      "description": "Ordered scenes belonging to a project."
+    },
+    "/users/{userId}/generations/{generationId}": {
+      "schema": { "$ref": "#/entities/GenerationRecord" },
+      "description": "User generation job history and rendered video gallery."
+    }
+  }
+}
