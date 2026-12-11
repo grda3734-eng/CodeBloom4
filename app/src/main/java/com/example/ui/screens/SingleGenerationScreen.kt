@@ -63,11 +63,13 @@ import com.example.data.agnes.AgnesGenerationMode
 import com.example.data.agnes.AgnesVideoModel
 import com.example.data.local.LocalMediaAssetEntity
 import com.example.media.MediaKind
+import com.example.ui.components.MissingApiKeyBanner
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StudioGlassCard
 import com.example.ui.components.StudioPrimaryButton
 import com.example.ui.components.StudioShimmerBar
 import com.example.ui.components.StudioVideoPlayer
+import com.example.ui.viewmodel.KeyConnectionUiState
 import com.example.ui.viewmodel.SingleGenerationUiState
 import java.io.File
 
@@ -75,8 +77,10 @@ import java.io.File
 @Composable
 fun SingleGenerationScreen(
     initialMode: AgnesGenerationMode,
+    keyState: KeyConnectionUiState,
     singleGenState: SingleGenerationUiState,
     vaultAssets: List<LocalMediaAssetEntity>,
+    onOpenSettings: () -> Unit,
     onPickMedia: (Uri, MediaKind) -> Unit,
     onEnhancePrompt: (String, AgnesGenerationMode, (String) -> Unit) -> Unit,
     onGenerate: (
@@ -186,6 +190,16 @@ fun SingleGenerationScreen(
                 title = stringResource(R.string.app_name),
                 subtitle = stringResource(R.string.home_workflows_subtitle)
             )
+        }
+
+        if (!keyState.isConnected) {
+            item {
+                MissingApiKeyBanner(
+                    message = stringResource(R.string.agnes_key_missing_banner),
+                    actionLabel = stringResource(R.string.configure_key_btn),
+                    onActionClick = onOpenSettings
+                )
+            }
         }
 
         // 1. Mode Selector

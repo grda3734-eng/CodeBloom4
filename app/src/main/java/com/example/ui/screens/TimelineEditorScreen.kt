@@ -61,9 +61,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.R
-import com.example.data.firebase.ProjectSceneDoc
-import com.example.data.firebase.StudioProjectDoc
 import com.example.data.local.LocalMediaAssetEntity
+import com.example.data.local.ProjectSceneDoc
+import com.example.data.local.StudioProjectDoc
 import com.example.media.ExportOutput
 import com.example.media.MediaKind
 import com.example.media.TimelineClipConfig

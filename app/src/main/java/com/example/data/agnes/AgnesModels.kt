@@ -166,3 +166,47 @@ sealed interface AgnesKeyValidationResult {
     data class Invalid(val httpCode: Int, val message: String) : AgnesKeyValidationResult
     data class NetworkError(val message: String) : AgnesKeyValidationResult
 }
+
+@Serializable
+data class AgnesImageCreateRequest(
+    val model: String = AGNES_IMAGE_MODEL_ID,
+    val prompt: String,
+    val size: String = "1024x1024"
+) {
+    companion object {
+        const val AGNES_IMAGE_MODEL_ID = "agnes-image-2.5-flash"
+
+        fun mapAspectRatioAndSize(aspectRatio: String, targetTier: String): String {
+            val highRes = targetTier.equals("2K", ignoreCase = true) || targetTier.equals("4K", ignoreCase = true)
+            return when (aspectRatio) {
+                "16:9" -> if (highRes) "1792x1024" else "1344x768"
+                "9:16" -> if (highRes) "1024x1792" else "768x1344"
+                "4:3" -> if (highRes) "1536x1152" else "1152x864"
+                "3:4" -> if (highRes) "1152x1536" else "864x1152"
+                else -> if (highRes) "1536x1536" else "1024x1024"
+            }
+        }
+    }
+}
+
+@Serializable
+data class AgnesImageDataItem(
+    val url: String? = null,
+    @SerialName("b64_json")
+    val b64Json: String? = null
+)
+
+@Serializable
+data class AgnesImageCreateResponse(
+    val data: List<AgnesImageDataItem> = emptyList(),
+    val message: String? = null,
+    val error: AgnesErrorDetail? = null
+)
+
+sealed interface AgnesImageResult {
+    data class Success(val imageBytes: ByteArray) : AgnesImageResult
+    data class Unauthorized(val message: String) : AgnesImageResult
+    data class RateLimited(val retryAfterSeconds: Long, val message: String) : AgnesImageResult
+    data class Error(val httpCode: Int, val message: String) : AgnesImageResult
+}
+

@@ -340,6 +340,105 @@ class AgnesApiClient(
         return null
     }
 
+    /**
+     * Generates a reference image via documented POST /v1/images/generations (agnes-image-2.5-flash).
+     * Supports both `b64_json` and `url` OpenAI-compatible response items.
+     */
+    suspend fun generateImage(
+        apiKey: String,
+        prompt: String,
+        aspectRatio: String = "16:9",
+        sizeTier: String = "1K"
+    ): AgnesImageResult = withContext(Dispatchers.IO) {
+        val cleanKey = apiKey.trim()
+        if (cleanKey.isBlank()) {
+            return@withContext AgnesImageResult.Unauthorized("Agnes API key is missing.")
+        }
+        val reqPayload = AgnesImageCreateRequest(
+            model = AgnesImageCreateRequest.AGNES_IMAGE_MODEL_ID,
+            prompt = prompt.trim(),
+            size = AgnesImageCreateRequest.mapAspectRatioAndSize(aspectRatio, sizeTier)
+        )
+        val jsonBody = json.encodeToString(reqPayload)
+        val request = Request.Builder()
+            .url("$baseUrl/v1/images/generations")
+            .post(jsonBody.toRequestBody(jsonMediaType))
+            .header("Authorization", "Bearer $cleanKey")
+            .header("Content-Type", "application/json")
+            .header("Accept", "application/json")
+            .build()
+
+        try {
+            client.newCall(request).execute().use { response ->
+                val bodyStr = response.body?.string().orEmpty()
+                return@withContext when {
+                    response.code == 401 || response.code == 403 -> {
+                        AgnesImageResult.Unauthorized(
+                            extractMessage(bodyStr) ?: "Unauthorized Agnes API key for image generation (HTTP ${response.code})."
+                        )
+                    }
+                    response.code == 429 -> {
+                        val retryAfter = response.header("Retry-After")?.toLongOrNull() ?: 15L
+                        AgnesImageResult.RateLimited(
+                            retryAfterSeconds = retryAfter,
+                            message = extractMessage(bodyStr) ?: "Rate limit exceeded (HTTP 429)."
+                        )
+                    }
+                    !response.isSuccessful -> {
+                        AgnesImageResult.Error(
+                            httpCode = response.code,
+                            message = extractMessage(bodyStr) ?: "Agnes image generation failed (HTTP ${response.code})."
+                        )
+                    }
+                    else -> {
+                        val parsed = runCatching {
+                            json.decodeFromString<AgnesImageCreateResponse>(bodyStr)
+                        }.getOrNull()
+                        val item = parsed?.data?.firstOrNull()
+                        when {
+                            !item?.b64Json.isNullOrBlank() -> {
+                                val bytes = decodeBase64Flexible(item!!.b64Json!!)
+                                AgnesImageResult.Success(bytes)
+                            }
+                            !item?.url.isNullOrBlank() -> {
+                                val imgReq = Request.Builder().url(item!!.url!!).get().build()
+                                client.newCall(imgReq).execute().use { dlResp ->
+                                    if (!dlResp.isSuccessful) {
+                                        AgnesImageResult.Error(dlResp.code, "Failed to download generated image (HTTP ${dlResp.code}).")
+                                    } else {
+                                        val bytes = dlResp.body?.bytes()
+                                        if (bytes == null || bytes.isEmpty()) {
+                                            AgnesImageResult.Error(-1, "Downloaded image body was empty.")
+                                        } else {
+                                            AgnesImageResult.Success(bytes)
+                                        }
+                                    }
+                                }
+                            }
+                            else -> AgnesImageResult.Error(
+                                response.code,
+                                parsed?.error?.message ?: parsed?.message ?: "Agnes image response contained neither url nor b64_json."
+                            )
+                        }
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            AgnesImageResult.Error(-1, e.localizedMessage ?: "Network error during Agnes image generation.")
+        }
+    }
+
+    private fun decodeBase64Flexible(b64: String): ByteArray {
+        val pure = b64.substringAfter("base64,", b64).trim()
+        return try {
+            android.util.Base64.decode(pure, android.util.Base64.DEFAULT)
+        } catch (_: Throwable) {
+            java.util.Base64.getMimeDecoder().decode(pure)
+        }
+    }
+
     private fun extractMessage(body: String): String? {
         if (body.isBlank()) return null
         val parsed = runCatching { json.decodeFromString<AgnesVideoCreateResponse>(body) }.getOrNull()

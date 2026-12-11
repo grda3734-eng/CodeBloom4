@@ -10,23 +10,20 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.example.R
 import com.example.data.agnes.AgnesApiClient
 import com.example.data.agnes.AgnesCreateResult
 import com.example.data.agnes.AgnesGenerationMode
 import com.example.data.agnes.AgnesPollResult
 import com.example.data.agnes.AgnesVideoCreateRequest
-import com.example.data.firebase.GenerationRecordDoc
-import com.example.data.firebase.ProjectSceneDoc
-import com.example.data.firebase.StudioFirestoreRepository
-import com.example.data.firebase.StudioProjectDoc
+import com.example.data.local.GenerationRecordDoc
+import com.example.data.local.LOCAL_WORKSPACE_ID
+import com.example.data.local.LocalStudioRepository
 import com.example.data.local.OrchestrationCheckpointEntity
+import com.example.data.local.ProjectSceneDoc
 import com.example.data.local.StudioLocalDatabase
+import com.example.data.local.StudioProjectDoc
 import com.example.media.MediaAssetManager
 import com.example.security.SecureApiKeyManager
-import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
-import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.CancellationException
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -36,38 +33,28 @@ class LongVideoOrchestratorWorker(
     params: WorkerParameters
 ) : CoroutineWorker(appContext, params) {
 
-    private val db = FirebaseFirestore.getInstance(
-        appContext.getString(R.string.firestore_database_id)
-    )
-    private val firestoreRepo = StudioFirestoreRepository(db)
     private val localDao = StudioLocalDatabase.getInstance(appContext).studioLocalDao()
+    private val localRepo = LocalStudioRepository(localDao)
     private val keyManager = SecureApiKeyManager(appContext)
     private val agnesClient = AgnesApiClient()
     private val mediaManager = MediaAssetManager(appContext)
 
     override suspend fun doWork(): Result {
         val projectId = inputData.getString(KEY_PROJECT_ID) ?: return Result.failure()
-        val expectedUid = inputData.getString(KEY_USER_ID) ?: return Result.failure()
+        val workspaceId = inputData.getString(KEY_USER_ID) ?: LOCAL_WORKSPACE_ID
         val targetSceneId = inputData.getString(KEY_SINGLE_SCENE_ID)
 
-        val currentUid = Firebase.auth.currentUser?.uid
-        if (currentUid == null || currentUid != expectedUid) {
-            updateCheckpoint(projectId, expectedUid, "AUTH_REQUIRED", null, 0, 1, "Google Sign-In required to resume.")
-            return Result.failure()
-        }
-
-        val apiKey = keyManager.getDecryptedKey(currentUid)
+        val apiKey = keyManager.getDecryptedKey(workspaceId)
         if (apiKey.isNullOrBlank()) {
-            firestoreRepo.updateProjectFields(
-                projectId,
-                mapOf("status" to "FAILED", "lastError" to "Agnes API key not configured.")
-            )
+            localRepo.updateProject(projectId) {
+                it.copy(status = "FAILED", lastError = "Agnes API key not configured.")
+            }
             return Result.failure()
         }
 
-        val loaded = firestoreRepo.getProjectAndScenes(projectId).getOrElse { err ->
-            updateCheckpoint(projectId, currentUid, "LOAD_FAILED", null, 0, 1, err.localizedMessage ?: "Load failed")
-            return Result.retry()
+        val loaded = localRepo.getProjectAndScenes(projectId).getOrElse { err ->
+            updateCheckpoint(projectId, workspaceId, "LOAD_FAILED", null, 0, 1, err.localizedMessage ?: "Load failed")
+            return Result.failure()
         }
 
         val project = loaded.first
@@ -77,10 +64,9 @@ class LongVideoOrchestratorWorker(
             return Result.success()
         }
 
-        firestoreRepo.updateProjectFields(
-            projectId,
-            mapOf("status" to "RUNNING", "lastError" to null)
-        )
+        localRepo.updateProject(projectId) {
+            it.copy(status = "RUNNING", lastError = null)
+        }
 
         var previousLastFramePath: String? = null
         var previousSummary = ""
@@ -88,14 +74,14 @@ class LongVideoOrchestratorWorker(
 
         for ((index, scene) in scenes.withIndex()) {
             if (isStopped) {
-                firestoreRepo.updateProjectFields(projectId, mapOf("status" to "PAUSED"))
+                localRepo.updateProject(projectId) { it.copy(status = "PAUSED") }
                 return Result.success()
             }
 
             // Reload project status between scenes to honor Pause / Cancel
-            val freshProject = firestoreRepo.getProjectAndScenes(projectId).getOrNull()?.first
+            val freshProject = localRepo.getProjectAndScenes(projectId).getOrNull()?.first
             if (freshProject?.status == "PAUSED" || freshProject?.status == "CANCELLED") {
-                updateCheckpoint(projectId, currentUid, freshProject.status, scene.id, index, scenes.size, "Paused by user")
+                updateCheckpoint(projectId, workspaceId, freshProject.status, scene.id, index, scenes.size, "Paused by user")
                 return Result.success()
             }
 
@@ -117,7 +103,7 @@ class LongVideoOrchestratorWorker(
 
             updateCheckpoint(
                 projectId,
-                currentUid,
+                workspaceId,
                 "PROCESSING_SCENE",
                 scene.id,
                 index,
@@ -144,20 +130,17 @@ class LongVideoOrchestratorWorker(
 
             if (sceneOutcome.isFailure) {
                 val msg = sceneOutcome.exceptionOrNull()?.localizedMessage ?: "Scene ${index + 1} failed"
-                firestoreRepo.updateSceneFields(
-                    projectId,
-                    scene.id,
-                    mapOf("status" to "FAILED", "errorMessage" to msg.take(480))
-                )
-                firestoreRepo.updateProjectFields(
-                    projectId,
-                    mapOf(
-                        "status" to "FAILED",
-                        "completedScenes" to completedCount.toLong(),
-                        "lastError" to "Scene ${index + 1}: ${msg.take(400)}"
+                localRepo.updateScene(scene.id) {
+                    it.copy(status = "FAILED", errorMessage = msg.take(480))
+                }
+                localRepo.updateProject(projectId) {
+                    it.copy(
+                        status = "FAILED",
+                        completedScenes = completedCount.toLong(),
+                        lastError = "Scene ${index + 1}: ${msg.take(400)}"
                     )
-                )
-                updateCheckpoint(projectId, currentUid, "FAILED", scene.id, index, scenes.size, msg)
+                }
+                updateCheckpoint(projectId, workspaceId, "FAILED", scene.id, index, scenes.size, msg)
                 return Result.failure()
             }
 
@@ -166,26 +149,24 @@ class LongVideoOrchestratorWorker(
             previousSummary = updatedScene.sceneSummary.ifBlank { updatedScene.prompt }
             completedCount++
 
-            firestoreRepo.updateProjectFields(
-                projectId,
-                mapOf("completedScenes" to completedCount.toLong())
-            )
+            localRepo.updateProject(projectId) {
+                it.copy(completedScenes = completedCount.toLong())
+            }
         }
 
-        val allNowCompleted = firestoreRepo.getProjectAndScenes(projectId).getOrNull()?.second
+        val allNowCompleted = localRepo.getProjectAndScenes(projectId).getOrNull()?.second
             ?.count { it.status == "COMPLETED" } ?: completedCount
 
-        firestoreRepo.updateProjectFields(
-            projectId,
-            mapOf(
-                "completedScenes" to allNowCompleted.toLong(),
-                "status" to if (allNowCompleted >= scenes.size) "COMPLETED" else "DRAFT",
-                "lastError" to null
+        localRepo.updateProject(projectId) {
+            it.copy(
+                completedScenes = allNowCompleted.toLong(),
+                status = if (allNowCompleted >= scenes.size) "COMPLETED" else "DRAFT",
+                lastError = null
             )
-        )
+        }
         updateCheckpoint(
             projectId,
-            currentUid,
+            workspaceId,
             if (allNowCompleted >= scenes.size) "COMPLETED" else "PARTIAL",
             null,
             allNowCompleted,
@@ -216,7 +197,7 @@ class LongVideoOrchestratorWorker(
 
             val enrichedPrompt = buildContinuityPrompt(project, scene, previousSummary)
 
-            // Resume polling if an agnesVideoId was already returned before interruption!
+            // Resume polling if an agnesVideoId was already returned before interruption
             var videoId = scene.agnesVideoId?.takeIf {
                 it.isNotBlank() && scene.status in listOf("QUEUED", "IN_PROGRESS", "DOWNLOADING", "VALIDATING")
             }
@@ -243,27 +224,23 @@ class LongVideoOrchestratorWorker(
                     n = 1
                 )
 
-                firestoreRepo.updateSceneFields(
-                    project.id,
-                    scene.id,
-                    mapOf(
-                        "status" to "QUEUED",
-                        "mode" to effectiveMode,
-                        "firstFramePath" to effectiveFirstFramePath,
-                        "errorMessage" to null,
-                        "progress" to 5L
+                localRepo.updateScene(scene.id) {
+                    it.copy(
+                        status = "QUEUED",
+                        mode = effectiveMode,
+                        firstFramePath = effectiveFirstFramePath,
+                        errorMessage = null,
+                        progress = 5L
                     )
-                )
+                }
 
                 when (val created = agnesClient.createVideo(apiKey, req)) {
                     is AgnesCreateResult.Success -> {
                         videoId = created.videoId
-                        firestoreRepo.updateSceneFields(
-                            project.id,
-                            scene.id,
-                            mapOf("agnesVideoId" to videoId, "status" to "IN_PROGRESS")
-                        )
-                        firestoreRepo.createGenerationRecord(
+                        localRepo.updateScene(scene.id) {
+                            it.copy(agnesVideoId = videoId, status = "IN_PROGRESS")
+                        }
+                        localRepo.createGenerationRecord(
                             GenerationRecordDoc(
                                 projectId = project.id,
                                 sceneId = scene.id,
@@ -276,7 +253,8 @@ class LongVideoOrchestratorWorker(
                                 agnesVideoId = videoId,
                                 status = "queued",
                                 progress = 5L
-                            )
+                            ),
+                            userId = project.userId
                         )
                     }
                     is AgnesCreateResult.Unauthorized -> return kotlin.Result.failure(IllegalStateException(created.message))
@@ -294,14 +272,12 @@ class LongVideoOrchestratorWorker(
                 modelId = project.model,
                 onProgress = { status, progress ->
                     val mappedStatus = if (status == "in_progress") "IN_PROGRESS" else "QUEUED"
-                    firestoreRepo.updateSceneFields(
-                        project.id,
-                        scene.id,
-                        mapOf(
-                            "status" to mappedStatus,
-                            "progress" to (progress ?: 20).toLong().coerceIn(0L, 95L)
+                    localRepo.updateScene(scene.id) {
+                        it.copy(
+                            status = mappedStatus,
+                            progress = (progress ?: 20).toLong().coerceIn(0L, 95L)
                         )
-                    )
+                    }
                 }
             )
 
@@ -320,11 +296,9 @@ class LongVideoOrchestratorWorker(
                 is AgnesPollResult.Error -> return kotlin.Result.failure(IllegalStateException(pollResult.message))
             }
 
-            firestoreRepo.updateSceneFields(
-                project.id,
-                scene.id,
-                mapOf("status" to "DOWNLOADING", "resultUrl" to resultUrl, "progress" to 92L)
-            )
+            localRepo.updateScene(scene.id) {
+                it.copy(status = "DOWNLOADING", resultUrl = resultUrl, progress = 92L)
+            }
             updateCheckpoint(
                 project.id,
                 project.userId,
@@ -340,11 +314,9 @@ class LongVideoOrchestratorWorker(
                 return kotlin.Result.failure(err)
             }
 
-            firestoreRepo.updateSceneFields(
-                project.id,
-                scene.id,
-                mapOf("status" to "VALIDATING", "progress" to 96L)
-            )
+            localRepo.updateScene(scene.id) {
+                it.copy(status = "VALIDATING", progress = 96L)
+            }
             val inspection = mediaManager.inspectLocalVideoFile(localClip, project.id, scene.id)
             if (!inspection.isReadable) {
                 return kotlin.Result.failure(
@@ -352,20 +324,18 @@ class LongVideoOrchestratorWorker(
                 )
             }
 
-            firestoreRepo.updateSceneFields(
-                project.id,
-                scene.id,
-                mapOf(
-                    "status" to "COMPLETED",
-                    "localVideoPath" to localClip.absolutePath,
-                    "firstFramePath" to (scene.firstFramePath ?: inspection.firstFramePath),
-                    "lastFramePath" to inspection.lastFramePath,
-                    "trimStartMs" to 0L,
-                    "trimEndMs" to inspection.durationMs,
-                    "progress" to 100L,
-                    "errorMessage" to if (inspection.hasBlankFrameWarning) "Warning: detected near-black boundary frame" else null
+            localRepo.updateScene(scene.id) {
+                it.copy(
+                    status = "COMPLETED",
+                    localVideoPath = localClip.absolutePath,
+                    firstFramePath = scene.firstFramePath ?: inspection.firstFramePath,
+                    lastFramePath = inspection.lastFramePath,
+                    trimStartMs = 0L,
+                    trimEndMs = inspection.durationMs,
+                    progress = 100L,
+                    errorMessage = if (inspection.hasBlankFrameWarning) "Warning: detected near-black boundary frame" else null
                 )
-            )
+            }
 
             kotlin.Result.success(
                 scene.copy(
@@ -436,7 +406,7 @@ class LongVideoOrchestratorWorker(
         fun enqueueProjectProduction(
             context: Context,
             projectId: String,
-            userId: String,
+            workspaceId: String = LOCAL_WORKSPACE_ID,
             singleSceneId: String? = null
         ) {
             val constraints = Constraints.Builder()
@@ -445,7 +415,7 @@ class LongVideoOrchestratorWorker(
 
             val data = workDataOf(
                 KEY_PROJECT_ID to projectId,
-                KEY_USER_ID to userId,
+                KEY_USER_ID to workspaceId,
                 KEY_SINGLE_SCENE_ID to singleSceneId
             )
 

@@ -399,3 +399,45 @@ fun LanguagePickerSheet(
     }
 }
 
+@Composable
+fun MissingApiKeyBanner(
+    message: String,
+    actionLabel: String,
+    onActionClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    StudioGlassCard(
+        modifier = modifier.fillMaxWidth(),
+        borderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+        contentPadding = PaddingValues(12.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            androidx.compose.material3.TextButton(onClick = onActionClick) {
+                Text(actionLabel)
+            }
+        }
+    }
+}

@@ -19,28 +19,9 @@
     <string name="action_share">Compartir</string>
     <string name="action_preview">Vista previa</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">Iniciar sesión</string>
-    <string name="auth_tab_sign_up">Crear cuenta</string>
-    <string name="auth_hero_badge">ESTUDIO DE VIDEO IA</string>
-    <string name="auth_welcome_title">Bienvenido de nuevo</string>
-    <string name="auth_signup_title">Crea tu cuenta de estudio</string>
-    <string name="auth_welcome_subtitle">Inicia sesión para acceder a tus guiones, proyectos en la nube y espacio cifrado.</string>
-    <string name="auth_signup_subtitle">Registra un espacio privado para dirigir escenas de 4–12s o películas autónomas.</string>
-    <string name="sign_in_google">Continuar con Google</string>
-    <string name="sign_up_google">Registrarse con Google</string>
-    <string name="auth_or_divider">O CONTINUAR CON</string>
-    <string name="auth_display_name_label">Nombre del creador o estudio</string>
-    <string name="auth_email_label">Correo electrónico</string>
-    <string name="auth_email_placeholder">tu@estudio.com</string>
-    <string name="auth_send_magic_link">Enviar enlace de acceso</string>
-    <string name="auth_signup_magic_link">Crear cuenta por enlace de correo</string>
-    <string name="auth_magic_link_sent">Enlace enviado a %1$s. Ábrelo o pega la URL completa abajo.</string>
-    <string name="auth_paste_link_label">Pegar URL del enlace de acceso</string>
-    <string name="auth_complete_link_button">Verificar enlace y entrar</string>
-    <string name="auth_provider_notice">Google funciona de inmediato. El enlace por correo requiere activarse en Firebase Console.</string>
-    <string name="auth_invalid_email">Introduce un correo electrónico válido.</string>
-    <string name="auth_language_button">Idioma</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">ESTUDIO DE VIDEO IA</string>
+    <string name="language_button">Idioma</string>
 
     <!-- Language Picker -->
     <string name="language_title">Idioma y diseño</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">Clave API personal de Agnes</string>
     <string name="api_key_input_label">Clave Bearer de autorización</string>
     <string name="api_key_default_model">Modelo de video predeterminado</string>
-    <string name="validate_and_connect">Validar y conectar</string>
+    <string name="validate_and_connect">Validar y guardar clave</string>
+    <string name="save_key_locally_btn">Guardar localmente (omitir red)</string>
     <string name="validating_gateway">Validando con apihub.agnes-ai.com...</string>
     <string name="enter_studio">Entrar en Agnes Studio</string>
     <string name="explore_local_first">Explorar estudio y editor local</string>
-    <string name="security_notice_title">Aviso de seguridad</string>
-    <string name="security_notice_body">Tu clave se cifra en reposo con Android Keystore y nunca se guarda en texto plano.</string>
+    <string name="security_notice_title">Seguridad local en el dispositivo</string>
+    <string name="security_notice_body">Tu clave se cifra dentro de la app con Android Keystore AES-256-GCM y tus proyectos se guardan localmente sin servidor.</string>
     <string name="connected_status">Conectado</string>
     <string name="disconnected_status">Desconectado</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">Ajustes y diagnóstico</string>
     <string name="dark_theme_title">Tema de cine oscuro</string>
     <string name="dark_theme_subtitle">Obsidiana oscuro frente a estudio claro</string>
-    <string name="diagnostics_title">Diagnóstico API de Agnes</string>
+    <string name="diagnostics_title">Diagnóstico en vivo de API</string>
     <string name="run_diagnostics_btn">Ejecutar pruebas de API</string>
-    <string name="sign_out_btn">Cerrar sesión</string>
-    <string name="account_card_title">Cuenta conectada</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">Activa la generación de video (Flash y Standard) e imágenes Agnes 2.5.</string>
+    <string name="gemini_key_card_title">Clave API de Google Gemini</string>
+    <string name="gemini_key_input_label">Clave API de Gemini</string>
+    <string name="gemini_key_services_desc">Activa voz en off (TTS), estudio de imágenes Gemini, guion gráfico, mejora de prompts y Director IA.</string>
+    <string name="validate_and_save_gemini">Validar y guardar clave Gemini</string>
+    <string name="validating_gemini">Validando con generativelanguage.googleapis.com...</string>
+    <string name="configure_key_btn">Configurar clave</string>
+    <string name="agnes_key_missing_banner">Se requiere una clave API de Agnes para generar videos e imágenes de Agnes.</string>
+    <string name="gemini_key_missing_banner">Se requiere una clave API de Google Gemini para voz en off (TTS), imágenes Gemini, guiones y Director IA.</string>
+    <string name="image_engine_label">Motor de generación de imagen</string>
+    <string name="tts_voice_label">Voz del narrador</string>
+    <string name="tts_requires_gemini_note">Requiere clave API de Google Gemini (Agnes AI no ofrece un endpoint de voz TTS).</string>
 </resources>

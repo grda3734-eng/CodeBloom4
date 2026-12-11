@@ -1,30 +1,22 @@
-package com.example.data.firebase
+package com.example.data.local
 
-import androidx.annotation.Keep
-import com.google.firebase.Timestamp
-import com.google.firebase.firestore.DocumentId
-import com.google.firebase.firestore.IgnoreExtraProperties
-import com.google.firebase.firestore.ServerTimestamp
+const val LOCAL_WORKSPACE_ID = "local_studio"
 
-@Keep
-@IgnoreExtraProperties
 data class AgnesConnectionDoc(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    val id: String = LOCAL_WORKSPACE_ID,
+    val userId: String = LOCAL_WORKSPACE_ID,
     val connected: Boolean = false,
     val keyHint: String = "",
     val preferredModel: String = "agnes-video-2.5-flash",
     val validationStatus: String = "DISCONNECTED",
-    val lastValidatedAt: Timestamp? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val lastValidatedAtMs: Long? = null,
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
 )
 
-@Keep
-@IgnoreExtraProperties
 data class StudioProjectDoc(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    val id: String = "",
+    val userId: String = LOCAL_WORKSPACE_ID,
     val title: String = "",
     val projectType: String = "LONG_VIDEO",
     val model: String = "agnes-video-2.5-flash",
@@ -43,15 +35,13 @@ data class StudioProjectDoc(
     val continuityCameraStyle: String = "",
     val exportedVideoUri: String? = null,
     val lastError: String? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
 )
 
-@Keep
-@IgnoreExtraProperties
 data class ProjectSceneDoc(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    val id: String = "",
+    val userId: String = LOCAL_WORKSPACE_ID,
     val projectId: String = "",
     val orderIndex: Long = 0L,
     val durationSec: Long = 5L,
@@ -73,15 +63,13 @@ data class ProjectSceneDoc(
     val trimEndMs: Long = 0L,
     val subtitleText: String? = null,
     val errorMessage: String? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
 )
 
-@Keep
-@IgnoreExtraProperties
 data class GenerationRecordDoc(
-    @DocumentId val id: String = "",
-    val userId: String = "",
+    val id: String = "",
+    val userId: String = LOCAL_WORKSPACE_ID,
     val projectId: String? = null,
     val sceneId: String? = null,
     val model: String = "agnes-video-2.5-flash",
@@ -98,6 +86,6 @@ data class GenerationRecordDoc(
     val localFilePath: String? = null,
     val thumbnailPath: String? = null,
     val errorMessage: String? = null,
-    @ServerTimestamp val createdAt: Timestamp? = null,
-    @ServerTimestamp val updatedAt: Timestamp? = null
+    val createdAtMs: Long = 0L,
+    val updatedAtMs: Long = 0L
 )

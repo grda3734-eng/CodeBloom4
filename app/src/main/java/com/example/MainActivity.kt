@@ -1,7 +1,6 @@
 package com.example
 
 import android.content.Context
-import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -37,14 +36,10 @@ import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,7 +48,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.credentials.CredentialManager
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -72,7 +66,8 @@ import androidx.navigation.toRoute
 import com.example.data.agnes.AgnesApiClient
 import com.example.data.agnes.AgnesGenerationMode
 import com.example.data.ai.GeminiStudioService
-import com.example.data.firebase.StudioFirestoreRepository
+import com.example.data.local.LOCAL_WORKSPACE_ID
+import com.example.data.local.LocalStudioRepository
 import com.example.data.local.StudioLocalDatabase
 import com.example.i18n.AppLanguage
 import com.example.i18n.StudioLocaleManager
@@ -80,9 +75,7 @@ import com.example.media.MediaAssetManager
 import com.example.media.MediaKind
 import com.example.media.VideoTimelineEngine
 import com.example.security.SecureApiKeyManager
-import com.example.security.configureAppCheck
 import com.example.ui.screens.ApiKeySetupScreen
-import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.GenerationHistoryScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.LongVideoStudioScreen
@@ -93,27 +86,16 @@ import com.example.ui.screens.SingleGenerationScreen
 import com.example.ui.screens.StoryboardEditorScreen
 import com.example.ui.screens.TimelineEditorScreen
 import com.example.ui.screens.VideoGalleryScreen
-import com.example.ui.screens.mapAuthError
-import com.example.ui.screens.signOutUser
 import com.example.ui.theme.AgnesStudioTheme
 import com.example.ui.viewmodel.StudioViewModel
 import com.example.ui.viewmodel.UiState
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseUser
-import com.google.firebase.auth.auth
-import com.google.firebase.auth.userProfileChangeRequest
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.Serializable
 
 private val Context.studioSettingsStore by preferencesDataStore(name = "agnes_ui_prefs")
 private val PREF_DARK_THEME = booleanPreferencesKey("dark_theme")
 private val PREF_APP_LANGUAGE = stringPreferencesKey("app_language")
-private val PREF_PENDING_EMAIL_LINK = stringPreferencesKey("pending_email_link")
-private val PREF_PENDING_DISPLAY_NAME = stringPreferencesKey("pending_display_name")
 
 @Serializable object HomeRoute
 @Serializable data class SingleCreateRoute(val initialModeName: String = AgnesGenerationMode.TEXT.name)
@@ -134,27 +116,10 @@ private data class StudioNavTab(
 )
 
 class MainActivity : ComponentActivity() {
-    private val incomingEmailLinkFlow = MutableStateFlow<String?>(null)
-
-    private fun extractEmailLinkIfValid(incomingIntent: Intent?) {
-        val rawLink = incomingIntent?.data?.toString() ?: return
-        if (runCatching { Firebase.auth.isSignInWithEmailLink(rawLink) }.getOrDefault(false)) {
-            incomingEmailLinkFlow.value = rawLink
-        }
-    }
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        extractEmailLinkIfValid(intent)
-    }
 
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Must initialize App Check before any Firebase.ai calls
-        configureAppCheck(this, intent)
-        extractEmailLinkIfValid(intent)
         enableEdgeToEdge()
 
         setContent {
@@ -169,52 +134,6 @@ class MainActivity : ComponentActivity() {
             val appLanguageTag by remember(activityContext) {
                 activityContext.studioSettingsStore.data.map { it[PREF_APP_LANGUAGE] ?: AppLanguage.SYSTEM.tag }
             }.collectAsStateWithLifecycle(initialValue = AppLanguage.SYSTEM.tag)
-
-            val pendingEmail by remember(activityContext) {
-                activityContext.studioSettingsStore.data.map { it[PREF_PENDING_EMAIL_LINK].orEmpty() }
-            }.collectAsStateWithLifecycle(initialValue = "")
-
-            val pendingDisplayName by remember(activityContext) {
-                activityContext.studioSettingsStore.data.map { it[PREF_PENDING_DISPLAY_NAME].orEmpty() }
-            }.collectAsStateWithLifecycle(initialValue = "")
-
-            val incomingEmailLink by incomingEmailLinkFlow.collectAsStateWithLifecycle()
-            var emailLinkAutoError by remember { mutableStateOf<String?>(null) }
-
-            var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
-            DisposableEffect(Unit) {
-                val listener = FirebaseAuth.AuthStateListener { auth ->
-                    currentUser = auth.currentUser
-                }
-                Firebase.auth.addAuthStateListener(listener)
-                onDispose { Firebase.auth.removeAuthStateListener(listener) }
-            }
-
-            // Complete deep-link Email Magic Link automatically if pendingEmail matches
-            LaunchedEffect(incomingEmailLink, pendingEmail, pendingDisplayName) {
-                val link = incomingEmailLink
-                if (!link.isNullOrBlank() && pendingEmail.isNotBlank()) {
-                    try {
-                        val result = Firebase.auth.signInWithEmailLink(pendingEmail, link).await()
-                        val cleanName = pendingDisplayName.trim()
-                        if (cleanName.isNotBlank()) {
-                            runCatching {
-                                result.user?.updateProfile(userProfileChangeRequest { this.displayName = cleanName })?.await()
-                                result.user?.reload()?.await()
-                            }
-                        }
-                        activityContext.studioSettingsStore.edit {
-                            it.remove(PREF_PENDING_EMAIL_LINK)
-                            it.remove(PREF_PENDING_DISPLAY_NAME)
-                        }
-                        emailLinkAutoError = null
-                        incomingEmailLinkFlow.value = null
-                        currentUser = Firebase.auth.currentUser
-                    } catch (e: Exception) {
-                        emailLinkAutoError = mapAuthError(e, "Email Link")
-                    }
-                }
-            }
 
             val selectedLanguage = remember(appLanguageTag) { AppLanguage.fromTag(appLanguageTag) }
             val (localizedContext, localizedConfig) = remember(activityContext, selectedLanguage) {
@@ -237,62 +156,17 @@ class MainActivity : ComponentActivity() {
                 LocalLayoutDirection provides layoutDir
             ) {
                 AgnesStudioTheme(darkTheme = isDarkTheme) {
-                    val user = currentUser
-                    if (user == null) {
-                        AuthScreen(
-                            selectedLanguage = selectedLanguage,
-                            pendingEmailFromStore = pendingEmail,
-                            incomingDeepLink = incomingEmailLink,
-                            externalAuthError = emailLinkAutoError,
-                            onSelectLanguage = onSelectLanguage,
-                            onSavePendingEmail = { email, name ->
-                                scope.launch {
-                                    activityContext.studioSettingsStore.edit {
-                                        it[PREF_PENDING_EMAIL_LINK] = email
-                                        if (name.isNotBlank()) {
-                                            it[PREF_PENDING_DISPLAY_NAME] = name
-                                        } else {
-                                            it.remove(PREF_PENDING_DISPLAY_NAME)
-                                        }
-                                    }
-                                }
-                            },
-                            onClearPendingEmail = {
-                                incomingEmailLinkFlow.value = null
-                                emailLinkAutoError = null
-                                scope.launch {
-                                    activityContext.studioSettingsStore.edit {
-                                        it.remove(PREF_PENDING_EMAIL_LINK)
-                                        it.remove(PREF_PENDING_DISPLAY_NAME)
-                                    }
-                                }
-                            },
-                            onAuthSuccess = {
-                                currentUser = Firebase.auth.currentUser
+                    StudioAppShell(
+                        windowWidthSizeClass = windowSizeClass.widthSizeClass,
+                        isDarkTheme = isDarkTheme,
+                        selectedLanguage = selectedLanguage,
+                        onToggleDarkTheme = { enabled ->
+                            scope.launch {
+                                activityContext.studioSettingsStore.edit { it[PREF_DARK_THEME] = enabled }
                             }
-                        )
-                    } else {
-                        val providers = user.providerData
-                            .map { it.providerId }
-                            .filter { it != "firebase" }
-                        key(user.uid) {
-                            AuthenticatedStudioShell(
-                                uid = user.uid,
-                                userDisplayName = user.displayName,
-                                userEmail = user.email,
-                                userProviders = providers,
-                                windowWidthSizeClass = windowSizeClass.widthSizeClass,
-                                isDarkTheme = isDarkTheme,
-                                selectedLanguage = selectedLanguage,
-                                onToggleDarkTheme = { enabled ->
-                                    scope.launch {
-                                        activityContext.studioSettingsStore.edit { it[PREF_DARK_THEME] = enabled }
-                                    }
-                                },
-                                onSelectLanguage = onSelectLanguage
-                            )
-                        }
-                    }
+                        },
+                        onSelectLanguage = onSelectLanguage
+                    )
                 }
             }
         }
@@ -301,11 +175,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AuthenticatedStudioShell(
-    uid: String,
-    userDisplayName: String?,
-    userEmail: String?,
-    userProviders: List<String>,
+private fun StudioAppShell(
     windowWidthSizeClass: WindowWidthSizeClass,
     isDarkTheme: Boolean,
     selectedLanguage: AppLanguage,
@@ -314,25 +184,24 @@ private fun AuthenticatedStudioShell(
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
-    val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
 
     val viewModel: StudioViewModel = viewModel(
-        key = uid,
-        factory = remember(uid, appContext) {
+        key = LOCAL_WORKSPACE_ID,
+        factory = remember(appContext) {
             object : ViewModelProvider.Factory {
                 @Suppress("UNCHECKED_CAST")
                 override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    val dao = StudioLocalDatabase.getInstance(appContext).studioLocalDao()
                     return StudioViewModel(
                         appContext = appContext,
-                        firestoreRepo = StudioFirestoreRepository(appContext),
-                        localDao = StudioLocalDatabase.getInstance(appContext).studioLocalDao(),
+                        localRepo = LocalStudioRepository(dao),
+                        localDao = dao,
                         keyManager = SecureApiKeyManager(appContext),
                         agnesClient = AgnesApiClient(),
                         geminiService = GeminiStudioService(),
                         mediaManager = MediaAssetManager(appContext),
                         timelineEngine = VideoTimelineEngine(appContext),
-                        currentUserId = uid
+                        workspaceId = LOCAL_WORKSPACE_ID
                     ) as T
                 }
             }
@@ -364,15 +233,20 @@ private fun AuthenticatedStudioShell(
         }
     }
 
-    // First-launch API key onboarding gate until connected or explicitly skipped for local tools
-    if (!keyState.isChecking && !keyState.hasLocalEncryptedKey && !keyState.setupSkippedForSession) {
+    // First-launch API key setup until at least one AI key is configured locally or skipped
+    if (!keyState.isChecking && !keyState.hasAnyKey && !keyState.setupSkippedForSession) {
         Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
             Box(modifier = Modifier.padding(padding)) {
                 ApiKeySetupScreen(
                     keyState = keyState,
                     onValidateAndConnect = { keyStr, model -> viewModel.validateAndSaveApiKey(keyStr, model) },
+                    onSaveOfflineOnly = { keyStr, model -> viewModel.saveApiKeyLocallyOnly(keyStr, model) },
+                    onValidateAndConnectGemini = { gemKey -> viewModel.validateAndSaveGeminiKey(gemKey) },
+                    onSaveGeminiOfflineOnly = { gemKey -> viewModel.saveGeminiKeyLocallyOnly(gemKey) },
                     onContinueToStudio = { viewModel.skipKeySetupForNow() },
-                    onSkipForLocalTools = { viewModel.skipKeySetupForNow() }
+                    onSkipForLocalTools = { viewModel.skipKeySetupForNow() },
+                    selectedLanguage = selectedLanguage,
+                    onSelectLanguage = onSelectLanguage
                 )
             }
         }
@@ -495,8 +369,10 @@ private fun AuthenticatedStudioShell(
 
                         SingleGenerationScreen(
                             initialMode = initialMode,
+                            keyState = keyState,
                             singleGenState = singleGenState,
                             vaultAssets = vaultAssets,
+                            onOpenSettings = { navigateTopTab(SettingsRoute) },
                             onPickMedia = { uri, kind -> viewModel.importPickedMedia(uri, kind) },
                             onEnhancePrompt = { raw, mode, cb -> viewModel.enhancePromptWithGemini(raw, mode, cb) },
                             onGenerate = { model, mode, prompt, secs, res, ratio, seed, first, last, imgs, auds, vids ->
@@ -510,9 +386,11 @@ private fun AuthenticatedStudioShell(
 
                     composable<LongVideoRoute> {
                         LongVideoStudioScreen(
+                            keyState = keyState,
                             storyboardState = storyboardDraft,
                             chatMessages = chatMessages,
                             isChatStreaming = isChatStreaming,
+                            onOpenSettings = { navigateTopTab(SettingsRoute) },
                             onGenerateStoryboard = { title, concept, sec, cont ->
                                 viewModel.generateStoryboardPreview(title, concept, sec, cont)
                             },
@@ -529,14 +407,20 @@ private fun AuthenticatedStudioShell(
 
                     composable<MediaVaultRoute> {
                         MediaVaultScreen(
+                            keyState = keyState,
                             assets = vaultAssets,
                             aiImageState = aiImageState,
                             aiTtsState = aiTtsState,
+                            onOpenSettings = { navigateTopTab(SettingsRoute) },
                             onPickMedia = { uri, kind -> viewModel.importPickedMedia(uri, kind) },
                             onAddExternalUrl = { url, kind, label -> viewModel.addExternalUrlAsset(url, kind, label) },
                             onDeleteAsset = { id -> viewModel.deleteMediaAsset(id) },
-                            onGenerateAiImage = { prompt, ratio, size -> viewModel.generateAiReferenceImage(prompt, ratio, size) },
-                            onGenerateTtsVoiceover = { script -> viewModel.generateAiVoiceover(script) }
+                            onGenerateAiImage = { prompt, ratio, size, provider ->
+                                viewModel.generateAiReferenceImage(prompt, ratio, size, provider)
+                            },
+                            onGenerateTtsVoiceover = { script, voice ->
+                                viewModel.generateAiVoiceover(script, voice)
+                            }
                         )
                     }
 
@@ -611,9 +495,6 @@ private fun AuthenticatedStudioShell(
 
                     composable<SettingsRoute> {
                         SettingsAndDiagnosticsScreen(
-                            userDisplayName = userDisplayName,
-                            userEmail = userEmail,
-                            userProviders = userProviders,
                             keyState = keyState,
                             isDarkTheme = isDarkTheme,
                             selectedLanguage = selectedLanguage,
@@ -622,11 +503,12 @@ private fun AuthenticatedStudioShell(
                             onToggleDarkTheme = onToggleDarkTheme,
                             onSelectLanguage = onSelectLanguage,
                             onValidateAndSaveKey = { keyStr, model -> viewModel.validateAndSaveApiKey(keyStr, model) },
+                            onSaveKeyOfflineOnly = { keyStr, model -> viewModel.saveApiKeyLocallyOnly(keyStr, model) },
                             onDeleteKey = { viewModel.disconnectAndDeleteKey() },
-                            onRunDiagnostics = { includeLive -> viewModel.runApiDiagnostics(includeLive) },
-                            onSignOut = {
-                                signOutUser(credentialManager, scope)
-                            }
+                            onValidateAndSaveGeminiKey = { keyStr -> viewModel.validateAndSaveGeminiKey(keyStr) },
+                            onSaveGeminiKeyOfflineOnly = { keyStr -> viewModel.saveGeminiKeyLocallyOnly(keyStr) },
+                            onDeleteGeminiKey = { viewModel.deleteGeminiKey() },
+                            onRunDiagnostics = { includeLive -> viewModel.runApiDiagnostics(includeLive) }
                         )
                     }
                 }

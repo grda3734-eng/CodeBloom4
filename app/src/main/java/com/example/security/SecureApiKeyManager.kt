@@ -18,27 +18,40 @@ import javax.crypto.spec.GCMParameterSpec
 
 private val Context.secureKeyDataStore by preferencesDataStore(name = "agnes_secure_keystore_prefs")
 
+enum class AiServiceKeySlot(val idSuffix: String) {
+    AGNES("agnes"),
+    GEMINI("gemini")
+}
+
 /**
- * Encrypts and stores the user's personal Agnes API key locally using Android Keystore AES-256-GCM.
+ * Encrypts and stores the user's personal AI API keys locally using Android Keystore AES-256-GCM.
  *
  * Security model:
- * - Never writes plaintext keys to SharedPreferences, DataStore, Room, Firestore, or logs.
- * - Uses hardware-backed Android Keystore symmetric key when available.
- * - Limitation: Client-side apps that send a user-supplied key directly over HTTPS cannot prevent
- *   memory inspection on compromised/rooted devices; for multi-user enterprise isolation, proxy
- *   requests through Firebase Cloud Functions + Google Cloud KMS / Secret Manager.
+ * - Never writes plaintext keys to SharedPreferences, DataStore, Room, or logs.
+ * - Isolates Agnes Video/Image keys and Gemini Image/TTS/Director keys under distinct Keystore aliases.
  */
 class SecureApiKeyManager(context: Context) {
 
     private val appContext = context.applicationContext
 
-    private fun keyAliasFor(userId: String): String = "agnes_api_aes_key_$userId"
-    private fun prefKeyFor(userId: String) = stringPreferencesKey("enc_agnes_key_$userId")
-    private fun hintPrefKeyFor(userId: String) = stringPreferencesKey("hint_agnes_key_$userId")
+    private fun slotKey(workspaceId: String, slot: AiServiceKeySlot): String =
+        when (slot) {
+            AiServiceKeySlot.AGNES -> workspaceId
+            AiServiceKeySlot.GEMINI -> "${workspaceId}_gemini"
+        }
 
-    private fun getOrCreateSecretKey(userId: String): SecretKey {
+    private fun keyAliasFor(workspaceId: String, slot: AiServiceKeySlot): String =
+        "agnes_api_aes_key_${slotKey(workspaceId, slot)}"
+
+    private fun prefKeyFor(workspaceId: String, slot: AiServiceKeySlot) =
+        stringPreferencesKey("enc_agnes_key_${slotKey(workspaceId, slot)}")
+
+    private fun hintPrefKeyFor(workspaceId: String, slot: AiServiceKeySlot) =
+        stringPreferencesKey("hint_agnes_key_${slotKey(workspaceId, slot)}")
+
+    private fun getOrCreateSecretKey(workspaceId: String, slot: AiServiceKeySlot): SecretKey {
         val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val alias = keyAliasFor(userId)
+        val alias = keyAliasFor(workspaceId, slot)
         val existing = keyStore.getKey(alias, null) as? SecretKey
         if (existing != null) return existing
 
@@ -55,12 +68,16 @@ class SecureApiKeyManager(context: Context) {
         return keyGenerator.generateKey()
     }
 
-    suspend fun saveKey(userId: String, rawApiKey: String): String = withContext(Dispatchers.IO) {
+    suspend fun saveKey(
+        workspaceId: String,
+        rawApiKey: String,
+        slot: AiServiceKeySlot = AiServiceKeySlot.AGNES
+    ): String = withContext(Dispatchers.IO) {
         val trimmed = rawApiKey.trim()
         require(trimmed.isNotBlank()) { "API key must not be blank" }
 
         val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey(userId))
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateSecretKey(workspaceId, slot))
         val iv = cipher.iv
         val ciphertext = cipher.doFinal(trimmed.toByteArray(Charsets.UTF_8))
 
@@ -73,15 +90,18 @@ class SecureApiKeyManager(context: Context) {
         val hint = maskKeyHint(trimmed)
 
         appContext.secureKeyDataStore.edit { prefs ->
-            prefs[prefKeyFor(userId)] = encoded
-            prefs[hintPrefKeyFor(userId)] = hint
+            prefs[prefKeyFor(workspaceId, slot)] = encoded
+            prefs[hintPrefKeyFor(workspaceId, slot)] = hint
         }
         hint
     }
 
-    suspend fun getDecryptedKey(userId: String): String? = withContext(Dispatchers.IO) {
+    suspend fun getDecryptedKey(
+        workspaceId: String,
+        slot: AiServiceKeySlot = AiServiceKeySlot.AGNES
+    ): String? = withContext(Dispatchers.IO) {
         val prefs = appContext.secureKeyDataStore.data.first()
-        val encoded = prefs[prefKeyFor(userId)] ?: return@withContext null
+        val encoded = prefs[prefKeyFor(workspaceId, slot)] ?: return@withContext null
         return@withContext try {
             val combined = Base64.decode(encoded, Base64.NO_WRAP)
             if (combined.size < 13) return@withContext null
@@ -90,7 +110,7 @@ class SecureApiKeyManager(context: Context) {
             val iv = combined.copyOfRange(1, 1 + ivLen)
             val ciphertext = combined.copyOfRange(1 + ivLen, combined.size)
 
-            val secretKey = getOrCreateSecretKey(userId)
+            val secretKey = getOrCreateSecretKey(workspaceId, slot)
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
             cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, iv))
             String(cipher.doFinal(ciphertext), Charsets.UTF_8)
@@ -99,22 +119,31 @@ class SecureApiKeyManager(context: Context) {
         }
     }
 
-    suspend fun getKeyHint(userId: String): String? = withContext(Dispatchers.IO) {
-        appContext.secureKeyDataStore.data.first()[hintPrefKeyFor(userId)]
+    suspend fun getKeyHint(
+        workspaceId: String,
+        slot: AiServiceKeySlot = AiServiceKeySlot.AGNES
+    ): String? = withContext(Dispatchers.IO) {
+        appContext.secureKeyDataStore.data.first()[hintPrefKeyFor(workspaceId, slot)]
     }
 
-    suspend fun hasKey(userId: String): Boolean = withContext(Dispatchers.IO) {
-        !appContext.secureKeyDataStore.data.first()[prefKeyFor(userId)].isNullOrBlank()
+    suspend fun hasKey(
+        workspaceId: String,
+        slot: AiServiceKeySlot = AiServiceKeySlot.AGNES
+    ): Boolean = withContext(Dispatchers.IO) {
+        !appContext.secureKeyDataStore.data.first()[prefKeyFor(workspaceId, slot)].isNullOrBlank()
     }
 
-    suspend fun deleteKey(userId: String) = withContext(Dispatchers.IO) {
+    suspend fun deleteKey(
+        workspaceId: String,
+        slot: AiServiceKeySlot = AiServiceKeySlot.AGNES
+    ) = withContext(Dispatchers.IO) {
         appContext.secureKeyDataStore.edit { prefs ->
-            prefs.remove(prefKeyFor(userId))
-            prefs.remove(hintPrefKeyFor(userId))
+            prefs.remove(prefKeyFor(workspaceId, slot))
+            prefs.remove(hintPrefKeyFor(workspaceId, slot))
         }
         try {
             val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-            val alias = keyAliasFor(userId)
+            val alias = keyAliasFor(workspaceId, slot)
             if (keyStore.containsAlias(alias)) {
                 keyStore.deleteEntry(alias)
             }

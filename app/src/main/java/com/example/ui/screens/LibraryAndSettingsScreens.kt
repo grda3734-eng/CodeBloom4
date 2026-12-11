@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
-import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -29,8 +27,10 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
@@ -62,8 +62,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.example.R
 import com.example.data.agnes.AgnesVideoModel
-import com.example.data.firebase.GenerationRecordDoc
-import com.example.data.firebase.StudioProjectDoc
+import com.example.data.local.GenerationRecordDoc
+import com.example.data.local.StudioProjectDoc
 import com.example.i18n.AppLanguage
 import com.example.i18n.StudioLocaleManager
 import com.example.ui.components.LanguagePickerSheet
@@ -159,7 +159,7 @@ fun ProjectsScreen(
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
             title = { Text(stringResource(R.string.action_delete)) },
-            text = { Text("This removes the project and all its scenes from Firestore.") },
+            text = { Text("This removes the project and all its scenes from local device storage.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteProject(id)
@@ -361,9 +361,6 @@ fun GenerationHistoryScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsAndDiagnosticsScreen(
-    userDisplayName: String?,
-    userEmail: String?,
-    userProviders: List<String>,
     keyState: KeyConnectionUiState,
     isDarkTheme: Boolean,
     selectedLanguage: AppLanguage,
@@ -372,11 +369,15 @@ fun SettingsAndDiagnosticsScreen(
     onToggleDarkTheme: (Boolean) -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onValidateAndSaveKey: (String, AgnesVideoModel) -> Unit,
+    onSaveKeyOfflineOnly: (String, AgnesVideoModel) -> Unit,
     onDeleteKey: () -> Unit,
-    onRunDiagnostics: (Boolean) -> Unit,
-    onSignOut: () -> Unit
+    onValidateAndSaveGeminiKey: (String) -> Unit,
+    onSaveGeminiKeyOfflineOnly: (String) -> Unit,
+    onDeleteGeminiKey: () -> Unit,
+    onRunDiagnostics: (Boolean) -> Unit
 ) {
     var newKeyInput by remember { mutableStateOf("") }
+    var newGeminiKeyInput by remember { mutableStateOf("") }
     var includeLiveBillableCheck by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
 
@@ -390,55 +391,11 @@ fun SettingsAndDiagnosticsScreen(
         item {
             SectionHeader(
                 title = stringResource(R.string.settings_title),
-                subtitle = userEmail ?: userDisplayName ?: stringResource(R.string.studio_tagline)
+                subtitle = stringResource(R.string.studio_tagline)
             )
         }
 
-        // 0. Connected Account Summary Card
-        item {
-            StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.AccountCircle,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(40.dp)
-                    )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.account_card_title),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        Text(
-                            text = userDisplayName?.takeIf { it.isNotBlank() } ?: userEmail ?: "Agnes Creator",
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        if (!userEmail.isNullOrBlank()) {
-                            Text(
-                                text = userEmail,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        if (userProviders.isNotEmpty()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = userProviders.joinToString(" • "),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.secondary
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        // 1. Personal Agnes API Key Management
+        // 1. On-Device Encrypted Personal Agnes AI Key (Video + Agnes Image)
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -446,7 +403,7 @@ fun SettingsAndDiagnosticsScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.api_key_card_title), style = MaterialTheme.typography.titleMedium)
@@ -462,9 +419,9 @@ fun SettingsAndDiagnosticsScreen(
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (keyState.isConnected) {
-                        "AES-256-GCM (${keyState.keyHint.orEmpty()})"
+                        "AES-256-GCM (${keyState.keyHint.orEmpty()}) • ${stringResource(R.string.agnes_key_services_desc)}"
                     } else {
-                        stringResource(R.string.api_setup_subtitle)
+                        stringResource(R.string.agnes_key_services_desc)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -476,7 +433,9 @@ fun SettingsAndDiagnosticsScreen(
                     label = { Text(stringResource(R.string.api_key_input_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_api_key_input")
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -499,11 +458,111 @@ fun SettingsAndDiagnosticsScreen(
                         Text(stringResource(R.string.action_delete))
                     }
                 }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        onSaveKeyOfflineOnly(newKeyInput, AgnesVideoModel.FLASH)
+                        newKeyInput = ""
+                    },
+                    enabled = !keyState.isValidating && newKeyInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.save_key_locally_btn))
+                }
                 keyState.validationMessage?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, color = EmeraldReady, style = MaterialTheme.typography.bodyMedium)
                 }
                 keyState.validationError?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+
+        // 1B. On-Device Encrypted Personal Google Gemini API Key (Audio TTS, Image Studio, Storyboard, Director)
+        item {
+            StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.gemini_key_card_title), style = MaterialTheme.typography.titleMedium)
+                    }
+                    StatusPill(
+                        status = if (keyState.isGeminiConnected) {
+                            stringResource(R.string.connected_status)
+                        } else {
+                            stringResource(R.string.disconnected_status)
+                        }
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = if (keyState.isGeminiConnected) {
+                        "AES-256-GCM (${keyState.geminiKeyHint.orEmpty()}) • ${stringResource(R.string.gemini_key_services_desc)}"
+                    } else {
+                        stringResource(R.string.gemini_key_services_desc)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = newGeminiKeyInput,
+                    onValueChange = { newGeminiKeyInput = it },
+                    label = { Text(stringResource(R.string.gemini_key_input_label)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_gemini_api_key_input")
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    StudioPrimaryButton(
+                        text = if (keyState.isGeminiValidating) stringResource(R.string.validating_gemini) else stringResource(R.string.validate_and_save_gemini),
+                        enabled = !keyState.isGeminiValidating && newGeminiKeyInput.isNotBlank(),
+                        onClick = {
+                            onValidateAndSaveGeminiKey(newGeminiKeyInput)
+                            newGeminiKeyInput = ""
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedButton(
+                        onClick = onDeleteGeminiKey,
+                        enabled = keyState.hasGeminiEncryptedKey,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
+                    ) {
+                        Text(stringResource(R.string.action_delete))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = {
+                        onSaveGeminiKeyOfflineOnly(newGeminiKeyInput)
+                        newGeminiKeyInput = ""
+                    },
+                    enabled = !keyState.isGeminiValidating && newGeminiKeyInput.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.save_key_locally_btn))
+                }
+                keyState.geminiValidationMessage?.let {
+                    Spacer(Modifier.height(8.dp))
+                    Text(it, color = EmeraldReady, style = MaterialTheme.typography.bodyMedium)
+                }
+                keyState.geminiValidationError?.let {
                     Spacer(Modifier.height(8.dp))
                     Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
                 }
@@ -589,7 +648,7 @@ fun SettingsAndDiagnosticsScreen(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "https://apihub.agnes-ai.com",
+                    text = "https://apihub.agnes-ai.com • generativelanguage.googleapis.com",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -646,26 +705,26 @@ fun SettingsAndDiagnosticsScreen(
             }
         }
 
-        // 4. Security & Account Sign Out
+        // 4. Local Security Architecture Notice
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.security_notice_title), style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.security_notice_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = onSignOut,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("sign_out_button")
-                ) {
-                    Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.sign_out_btn))
+                Row(verticalAlignment = Alignment.Top) {
+                    Icon(
+                        Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(stringResource(R.string.security_notice_title), style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(R.string.security_notice_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

@@ -53,8 +53,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.agnes.AgnesGenerationMode
-import com.example.data.firebase.GenerationRecordDoc
-import com.example.data.firebase.StudioProjectDoc
+import com.example.data.local.GenerationRecordDoc
+import com.example.data.local.StudioProjectDoc
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StudioGlassCard
@@ -128,14 +128,20 @@ fun HomeDashboardScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        StatusPill(
-                            status = stringResource(if (keyState.isConnected) R.string.connected_status else R.string.disconnected_status),
-                            modifier = Modifier.testTag("home_connection_pill")
-                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            StatusPill(
+                                status = "AGNES • ${if (keyState.isConnected) stringResource(R.string.connected_status) else stringResource(R.string.disconnected_status)}",
+                                modifier = Modifier.testTag("home_connection_pill")
+                            )
+                            StatusPill(
+                                status = "GEMINI • ${if (keyState.isGeminiConnected) stringResource(R.string.connected_status) else stringResource(R.string.disconnected_status)}",
+                                modifier = Modifier.testTag("home_gemini_connection_pill")
+                            )
+                        }
                         TextButton(onClick = onOpenSettings) {
                             Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(keyState.keyHint ?: stringResource(R.string.nav_settings))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.nav_settings), maxLines = 1)
                         }
                     }
 

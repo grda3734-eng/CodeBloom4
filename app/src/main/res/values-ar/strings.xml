@@ -19,28 +19,9 @@
     <string name="action_share">مشاركة</string>
     <string name="action_preview">معاينة</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">تسجيل الدخول</string>
-    <string name="auth_tab_sign_up">إنشاء حساب</string>
-    <string name="auth_hero_badge">استوديو الفيديو الذكي</string>
-    <string name="auth_welcome_title">مرحباً بعودتك</string>
-    <string name="auth_signup_title">أنشئ حساب الاستوديو الخاص بك</string>
-    <string name="auth_welcome_subtitle">سجّل الدخول للوصول إلى لوحات القصة والمشاريع السحابية ومفتاح Agnes المشفّر.</string>
-    <string name="auth_signup_subtitle">سجّل مساحة عمل خاصة لإخراج مشاهد من ٤ إلى ١٢ ثانية أو أفلام طويلة متصلة.</string>
-    <string name="sign_in_google">المتابعة عبر Google</string>
-    <string name="sign_up_google">التسجيل عبر Google</string>
-    <string name="auth_or_divider">أو تابع باستخدام</string>
-    <string name="auth_display_name_label">اسم المبدع أو الاستوديو</string>
-    <string name="auth_email_label">البريد الإلكتروني</string>
-    <string name="auth_email_placeholder">you@studio.com</string>
-    <string name="auth_send_magic_link">إرسال رابط تسجيل الدخول</string>
-    <string name="auth_signup_magic_link">إنشاء حساب برابط البريد</string>
-    <string name="auth_magic_link_sent">تم إرسال رابط التحقق إلى %1$s. افتح الرابط أو الصق عنوان URL الكامل أدناه.</string>
-    <string name="auth_paste_link_label">الصق رابط البريد الإلكتروني هنا</string>
-    <string name="auth_complete_link_button">تأكيد الرابط ودخول الاستوديو</string>
-    <string name="auth_provider_notice">يعمل تسجيل الدخول عبر Google فوراً. يتطلب رابط البريد التفعيل في وحدة تحكم Firebase.</string>
-    <string name="auth_invalid_email">يرجى إدخال بريد إلكتروني صحيح.</string>
-    <string name="auth_language_button">اللغة</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">استوديو الفيديو الذكي</string>
+    <string name="language_button">اللغة</string>
 
     <!-- Language Picker -->
     <string name="language_title">اللغة واتجاه التخطيط</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">مفتاح Agnes الشخصي</string>
     <string name="api_key_input_label">مفتاح Bearer</string>
     <string name="api_key_default_model">نموذج الفيديو الافتراضي</string>
-    <string name="validate_and_connect">تحقق واتصل</string>
+    <string name="validate_and_connect">تحقق واحفظ المفتاح</string>
+    <string name="save_key_locally_btn">حفظ محلياً (تخطي فحص الشبكة)</string>
     <string name="validating_gateway">جاري التحقق من الخادم...</string>
     <string name="enter_studio">دخول إلى الاستوديو</string>
     <string name="explore_local_first">استكشاف المحرر المحلي أولاً</string>
-    <string name="security_notice_title">ملاحظة الأمان</string>
-    <string name="security_notice_body">يُشفّر مفتاحك في Android Keystore ولا يُحفظ أبداً كنص عادي في Firestore أو السجلات.</string>
+    <string name="security_notice_title">الأمان والتخزين المحلي</string>
+    <string name="security_notice_body">يُشفّر مفتاحك الشخصي داخل التطبيق عبر Android Keystore AES-256-GCM وتُحفظ جميع البيانات على جهازك فقط.</string>
     <string name="connected_status">متصل</string>
     <string name="disconnected_status">غير متصل</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">الإعدادات والتشخيص</string>
     <string name="dark_theme_title">الوضع السينمائي الداكن</string>
     <string name="dark_theme_subtitle">الوضع الليلي مقابل الفاتح</string>
-    <string name="diagnostics_title">تشخيص Agnes API المباشر</string>
+    <string name="diagnostics_title">تشخيص واجهات API المباشر</string>
     <string name="run_diagnostics_btn">تشغيل اختبارات API</string>
-    <string name="sign_out_btn">تسجيل الخروج</string>
-    <string name="account_card_title">الحساب المتصل</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">يُستخدم لتوليد الفيديو (Flash و Standard) وتوليد الصور عبر Agnes 2.5.</string>
+    <string name="gemini_key_card_title">مفتاح Google Gemini API</string>
+    <string name="gemini_key_input_label">مفتاح Gemini API</string>
+    <string name="gemini_key_services_desc">مطلوب للتعليق الصوتي (TTS)، استوديو صور Gemini، لوحة القصة، تحسين الوصف ومساعد المخرج.</string>
+    <string name="validate_and_save_gemini">تحقق واحفظ مفتاح Gemini</string>
+    <string name="validating_gemini">جاري التحقق من خادم Gemini...</string>
+    <string name="configure_key_btn">إعداد المفتاح</string>
+    <string name="agnes_key_missing_banner">مفتاح Agnes API مطلوب لتوليد الفيديو وصور Agnes.</string>
+    <string name="gemini_key_missing_banner">مفتاح Google Gemini API مطلوب للتعليق الصوتي (TTS) وصور Gemini ولوحة القصة ومساعد المخرج.</string>
+    <string name="image_engine_label">محرك توليد الصور</string>
+    <string name="tts_voice_label">صوت المعلق</string>
+    <string name="tts_requires_gemini_note">يتطلب مفتاح Google Gemini API (لا توفر Agnes خدمة تحويل النص إلى كلام).</string>
 </resources>

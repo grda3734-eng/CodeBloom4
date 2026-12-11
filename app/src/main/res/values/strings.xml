@@ -19,28 +19,9 @@
     <string name="action_share">Share</string>
     <string name="action_preview">Preview</string>
 
-    <!-- Auth Screen (Sign In & Create Account) -->
-    <string name="auth_tab_sign_in">Sign In</string>
-    <string name="auth_tab_sign_up">Create Account</string>
-    <string name="auth_hero_badge">AI VIDEO STUDIO</string>
-    <string name="auth_welcome_title">Welcome Back, Creator</string>
-    <string name="auth_signup_title">Create Your Studio Account</string>
-    <string name="auth_welcome_subtitle">Sign in to access your storyboards, cloud projects, and encrypted Agnes API workspace.</string>
-    <string name="auth_signup_subtitle">Register a new private workspace to direct 4–12s scenes or autonomous multi-minute AI films.</string>
-    <string name="sign_in_google">Continue with Google</string>
-    <string name="sign_up_google">Sign Up with Google</string>
-    <string name="auth_or_divider">OR CONTINUE WITH</string>
-    <string name="auth_display_name_label">Creator / Studio Name</string>
-    <string name="auth_email_label">Email Address</string>
-    <string name="auth_email_placeholder">you@studio.com</string>
-    <string name="auth_send_magic_link">Send Email Sign-In Link</string>
-    <string name="auth_signup_magic_link">Create Account via Email Link</string>
-    <string name="auth_magic_link_sent">Verification link sent to %1$s. Open the link or paste the full sign-in URL below.</string>
-    <string name="auth_paste_link_label">Paste Email Sign-In Link URL</string>
-    <string name="auth_complete_link_button">Verify Link &amp; Enter Studio</string>
-    <string name="auth_provider_notice">Google Sign-In works immediately. Passwordless Email Link requires enabling Email link sign-in in your Firebase Console.</string>
-    <string name="auth_invalid_email">Please enter a valid email address.</string>
-    <string name="auth_language_button">Language</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">AI VIDEO STUDIO</string>
+    <string name="language_button">Language</string>
 
     <!-- Language Picker -->
     <string name="language_title">Language &amp; Layout</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">Personal Agnes API Key</string>
     <string name="api_key_input_label">Authorization Bearer Key</string>
     <string name="api_key_default_model">Default Video Model</string>
-    <string name="validate_and_connect">Validate &amp; Connect</string>
+    <string name="validate_and_connect">Validate &amp; Save Key</string>
+    <string name="save_key_locally_btn">Save Locally (Skip Network Check)</string>
     <string name="validating_gateway">Validating with apihub.agnes-ai.com...</string>
     <string name="enter_studio">Enter Agnes Studio</string>
     <string name="explore_local_first">Explore Studio &amp; Local Editor First</string>
-    <string name="security_notice_title">Security Architecture Notice</string>
-    <string name="security_notice_body">Your personal key is encrypted at rest using Android Keystore AES-256-GCM and never written to plain-text storage, Firestore, or logs.</string>
+    <string name="security_notice_title">On-Device Security</string>
+    <string name="security_notice_body">Your personal API key is encrypted inside this app using Android Keystore AES-256-GCM. Projects, scenes, and history stay strictly on your device.</string>
     <string name="connected_status">Connected</string>
     <string name="disconnected_status">Not Connected</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">Studio Settings &amp; Diagnostics</string>
     <string name="dark_theme_title">Dark Cinema Theme</string>
     <string name="dark_theme_subtitle">Obsidian Void vs Light Studio</string>
-    <string name="diagnostics_title">Live Agnes API Diagnostics</string>
+    <string name="diagnostics_title">Live API Diagnostics</string>
     <string name="run_diagnostics_btn">Run API Verification Suite</string>
-    <string name="sign_out_btn">Sign Out</string>
-    <string name="account_card_title">Connected Account</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">Powers Video Generation (Flash &amp; Standard) and Agnes 2.5 Image Generation.</string>
+    <string name="gemini_key_card_title">Google Gemini API Key</string>
+    <string name="gemini_key_input_label">Gemini API Key (x-goog-api-key)</string>
+    <string name="gemini_key_services_desc">Powers Audio Voiceover (TTS), Gemini Image Studio, Storyboards, Prompt Enhance &amp; Director AI.</string>
+    <string name="validate_and_save_gemini">Validate &amp; Save Gemini Key</string>
+    <string name="validating_gemini">Validating with generativelanguage.googleapis.com...</string>
+    <string name="configure_key_btn">Configure Key</string>
+    <string name="agnes_key_missing_banner">Agnes API key is required for video generation and Agnes image creation.</string>
+    <string name="gemini_key_missing_banner">Google Gemini API key is required for Audio Voiceover (TTS), Gemini Image Studio, Storyboards &amp; Director AI.</string>
+    <string name="image_engine_label">Image Generation Engine</string>
+    <string name="tts_voice_label">Voiceover Narrator Voice</string>
+    <string name="tts_requires_gemini_note">Requires Google Gemini API Key (Agnes AI does not provide an Audio TTS endpoint).</string>
 </resources>

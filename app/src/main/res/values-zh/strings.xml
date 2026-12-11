@@ -19,28 +19,9 @@
     <string name="action_share">分享</string>
     <string name="action_preview">预览</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">登录账户</string>
-    <string name="auth_tab_sign_up">注册新账户</string>
-    <string name="auth_hero_badge">AI 视频制片工坊</string>
-    <string name="auth_welcome_title">欢迎回来，创作者</string>
-    <string name="auth_signup_title">创建您的工作室账户</string>
-    <string name="auth_welcome_subtitle">登录以访问您的分镜脚本、云端项目与加密的 Agnes API 工作区。</string>
-    <string name="auth_signup_subtitle">注册专属云端工作区，创作 4–12 秒短片或连续长视频作品。</string>
-    <string name="sign_in_google">使用 Google 登录</string>
-    <string name="sign_up_google">使用 Google 注册</string>
-    <string name="auth_or_divider">或通过以下方式继续</string>
-    <string name="auth_display_name_label">创作者或工作室名称</string>
-    <string name="auth_email_label">电子邮箱</string>
-    <string name="auth_email_placeholder">you@studio.com</string>
-    <string name="auth_send_magic_link">发送邮箱免密登录链接</string>
-    <string name="auth_signup_magic_link">通过邮箱验证链接注册</string>
-    <string name="auth_magic_link_sent">验证链接已发送至 %1$s。请在邮件中打开链接或在下方粘贴完整链接。</string>
-    <string name="auth_paste_link_label">粘贴邮箱登录链接 URL</string>
-    <string name="auth_complete_link_button">验证链接并进入工作室</string>
-    <string name="auth_provider_notice">Google 登录立即可用。邮箱链接需在 Firebase 控制台启用对应登录方式。</string>
-    <string name="auth_invalid_email">请输入有效的电子邮箱地址。</string>
-    <string name="auth_language_button">语言</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">AI 视频制片工坊</string>
+    <string name="language_button">语言</string>
 
     <!-- Language Picker -->
     <string name="language_title">语言与排版方向</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">个人 Agnes API 密钥</string>
     <string name="api_key_input_label">Bearer 授权密钥</string>
     <string name="api_key_default_model">默认视频模型</string>
-    <string name="validate_and_connect">验证并连接</string>
+    <string name="validate_and_connect">验证并保存密钥</string>
+    <string name="save_key_locally_btn">仅本地保存（跳过联网验证）</string>
     <string name="validating_gateway">正在与 apihub.agnes-ai.com 验证...</string>
     <string name="enter_studio">进入 Agnes 工作室</string>
     <string name="explore_local_first">先体验工作室与本地剪辑器</string>
-    <string name="security_notice_title">安全架构说明</string>
-    <string name="security_notice_body">您的密钥通过 Android Keystore 加密存储，绝不会以明文写入 Firestore 或日志。</string>
+    <string name="security_notice_title">本地安全架构说明</string>
+    <string name="security_notice_body">您的个人密钥通过 Android Keystore AES-256-GCM 加密保存在本地应用内，项目与历史记录仅存储在您的设备上，无需后台账户。</string>
     <string name="connected_status">已连接</string>
     <string name="disconnected_status">未连接</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">设置与 API 诊断</string>
     <string name="dark_theme_title">暗黑影院主题</string>
     <string name="dark_theme_subtitle">深邃黑曜石 / 明亮工作室</string>
-    <string name="diagnostics_title">Agnes API 实时诊断</string>
+    <string name="diagnostics_title">实时 API 诊断</string>
     <string name="run_diagnostics_btn">运行 API 验证套件</string>
-    <string name="sign_out_btn">退出登录</string>
-    <string name="account_card_title">已连接账户</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">支持视频生成（Flash 与 Standard）及 Agnes 2.5 图像生成。</string>
+    <string name="gemini_key_card_title">Google Gemini API 密钥</string>
+    <string name="gemini_key_input_label">Gemini API 密钥</string>
+    <string name="gemini_key_services_desc">支持语音旁白（TTS）、Gemini 图像工作室、分镜脚本、提示词优化与 AI 导演。</string>
+    <string name="validate_and_save_gemini">验证并保存 Gemini 密钥</string>
+    <string name="validating_gemini">正在与 generativelanguage.googleapis.com 验证...</string>
+    <string name="configure_key_btn">配置密钥</string>
+    <string name="agnes_key_missing_banner">生成视频与 Agnes 图像需要配置 Agnes API 密钥。</string>
+    <string name="gemini_key_missing_banner">语音旁白（TTS）、Gemini 图像、分镜与 AI 导演需要配置 Google Gemini API 密钥。</string>
+    <string name="image_engine_label">图像生成引擎</string>
+    <string name="tts_voice_label">旁白音色</string>
+    <string name="tts_requires_gemini_note">需要 Google Gemini API 密钥（Agnes AI 不提供独立语音合成接口）。</string>
 </resources>

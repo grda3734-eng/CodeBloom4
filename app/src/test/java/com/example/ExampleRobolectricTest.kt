@@ -38,7 +38,7 @@ class ExampleRobolectricTest {
             setLocale(Locale.forLanguageTag("fa"))
         }
         val faContext = context.createConfigurationContext(faConfig)
-        assertEquals("استودیو آگنس", faContext.getString(R.string.app_name))
+        assertEquals("استودیو اگنس", faContext.getString(R.string.app_name))
     }
 
     @Test
@@ -64,8 +64,14 @@ class ExampleRobolectricTest {
             AgnesStudioTheme {
                 SingleGenerationScreen(
                     initialMode = AgnesGenerationMode.TEXT,
+                    keyState = KeyConnectionUiState(
+                        isChecking = false,
+                        hasLocalEncryptedKey = true,
+                        hasGeminiEncryptedKey = true
+                    ),
                     singleGenState = SingleGenerationUiState(),
                     vaultAssets = emptyList(),
+                    onOpenSettings = {},
                     onPickMedia = { _, _ -> },
                     onEnhancePrompt = { _, _, _ -> },
                     onGenerate = { _, _, _, _, _, _, _, _, _, _, _, _ -> },

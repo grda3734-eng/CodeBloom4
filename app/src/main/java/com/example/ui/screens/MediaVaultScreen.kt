@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.VideoLibrary
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,26 +53,32 @@ import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.agnes.AgnesCapabilities
+import com.example.data.ai.GeminiTtsVoice
+import com.example.data.ai.ImageGenerationProvider
 import com.example.data.ai.StudioImageSize
 import com.example.data.local.LocalMediaAssetEntity
 import com.example.media.MediaKind
+import com.example.ui.components.MissingApiKeyBanner
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StudioGlassCard
 import com.example.ui.components.StudioPrimaryButton
+import com.example.ui.viewmodel.KeyConnectionUiState
 import com.example.ui.viewmodel.UiState
 import java.io.File
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MediaVaultScreen(
+    keyState: KeyConnectionUiState,
     assets: List<LocalMediaAssetEntity>,
     aiImageState: UiState<LocalMediaAssetEntity?>,
     aiTtsState: UiState<LocalMediaAssetEntity?>,
+    onOpenSettings: () -> Unit,
     onPickMedia: (Uri, MediaKind) -> Unit,
     onAddExternalUrl: (String, MediaKind, String) -> Unit,
     onDeleteAsset: (String) -> Unit,
-    onGenerateAiImage: (String, String, StudioImageSize) -> Unit,
-    onGenerateTtsVoiceover: (String) -> Unit
+    onGenerateAiImage: (String, String, StudioImageSize, ImageGenerationProvider) -> Unit,
+    onGenerateTtsVoiceover: (String, GeminiTtsVoice) -> Unit
 ) {
     var remoteUrl by remember { mutableStateOf("") }
     var remoteLabel by remember { mutableStateOf("") }
@@ -82,8 +87,18 @@ fun MediaVaultScreen(
     var aiImagePrompt by remember { mutableStateOf("") }
     var aiImageRatio by remember { mutableStateOf("16:9") }
     var aiImageSize by remember { mutableStateOf(StudioImageSize.SIZE_1K) }
+    var imageProvider by remember(keyState.isGeminiConnected, keyState.isConnected) {
+        mutableStateOf(
+            if (!keyState.isGeminiConnected && keyState.isConnected) {
+                ImageGenerationProvider.AGNES
+            } else {
+                ImageGenerationProvider.GEMINI
+            }
+        )
+    }
 
     var ttsScript by remember { mutableStateOf("") }
+    var ttsVoice by remember { mutableStateOf(GeminiTtsVoice.KORE) }
 
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -161,14 +176,46 @@ fun MediaVaultScreen(
             }
         }
 
-        // 2. Nano Banana AI Image Generator
+        // 2. AI Reference Image Studio (Supports both Gemini Image Key & Agnes Image 2.5 Flash Key)
         item {
+            val imageKeyReady = when (imageProvider) {
+                ImageGenerationProvider.GEMINI -> keyState.isGeminiConnected
+                ImageGenerationProvider.AGNES -> keyState.isConnected
+            }
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.nano_banana_title), style = MaterialTheme.typography.titleMedium)
                 }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.image_engine_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = imageProvider == ImageGenerationProvider.GEMINI,
+                        onClick = { imageProvider = ImageGenerationProvider.GEMINI },
+                        label = { Text("Gemini Image (Gemini Key)") }
+                    )
+                    FilterChip(
+                        selected = imageProvider == ImageGenerationProvider.AGNES,
+                        onClick = { imageProvider = ImageGenerationProvider.AGNES },
+                        label = { Text("Agnes Image 2.5 (Agnes Key)") }
+                    )
+                }
+
+                if (!imageKeyReady) {
+                    Spacer(Modifier.height(8.dp))
+                    MissingApiKeyBanner(
+                        message = if (imageProvider == ImageGenerationProvider.GEMINI) {
+                            stringResource(R.string.gemini_key_missing_banner)
+                        } else {
+                            stringResource(R.string.agnes_key_missing_banner)
+                        },
+                        actionLabel = stringResource(R.string.configure_key_btn),
+                        onActionClick = onOpenSettings
+                    )
+                }
+
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = aiImagePrompt,
@@ -208,7 +255,7 @@ fun MediaVaultScreen(
                     text = if (isGeneratingImg) "Generating ${aiImageSize.label}..." else stringResource(R.string.generate_ref_image),
                     icon = Icons.Rounded.Image,
                     enabled = !isGeneratingImg && aiImagePrompt.isNotBlank(),
-                    onClick = { onGenerateAiImage(aiImagePrompt, aiImageRatio, aiImageSize) },
+                    onClick = { onGenerateAiImage(aiImagePrompt, aiImageRatio, aiImageSize, imageProvider) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("generate_nano_banana_button")
@@ -220,13 +267,38 @@ fun MediaVaultScreen(
             }
         }
 
-        // 3. Gemini TTS Voiceover Generator
+        // 3. Gemini TTS Voiceover Generator (Explicitly requires Gemini API key)
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.tts_title), style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.tts_requires_gemini_note),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (!keyState.isGeminiConnected) {
+                    Spacer(Modifier.height(8.dp))
+                    MissingApiKeyBanner(
+                        message = stringResource(R.string.gemini_key_missing_banner),
+                        actionLabel = stringResource(R.string.configure_key_btn),
+                        onActionClick = onOpenSettings
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(R.string.tts_voice_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GeminiTtsVoice.entries.forEach { voice ->
+                        FilterChip(
+                            selected = ttsVoice == voice,
+                            onClick = { ttsVoice = voice },
+                            label = { Text(voice.voiceName) }
+                        )
+                    }
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
@@ -245,7 +317,7 @@ fun MediaVaultScreen(
                     text = if (isTtsLoading) "..." else stringResource(R.string.generate_voiceover),
                     icon = Icons.Rounded.GraphicEq,
                     enabled = !isTtsLoading && ttsScript.isNotBlank(),
-                    onClick = { onGenerateTtsVoiceover(ttsScript) },
+                    onClick = { onGenerateTtsVoiceover(ttsScript, ttsVoice) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("generate_tts_button")

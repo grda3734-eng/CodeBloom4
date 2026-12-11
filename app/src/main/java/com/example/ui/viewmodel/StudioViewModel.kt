@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.content.Context
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
@@ -8,33 +9,36 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.agnes.AgnesApiClient
 import com.example.data.agnes.AgnesCreateResult
 import com.example.data.agnes.AgnesGenerationMode
+import com.example.data.agnes.AgnesImageResult
 import com.example.data.agnes.AgnesKeyValidationResult
 import com.example.data.agnes.AgnesPollResult
 import com.example.data.agnes.AgnesVideoCreateRequest
 import com.example.data.agnes.AgnesVideoModel
+import com.example.data.ai.GeminiKeyValidationResult
 import com.example.data.ai.GeminiStudioService
+import com.example.data.ai.GeminiTtsVoice
+import com.example.data.ai.ImageGenerationProvider
 import com.example.data.ai.ProjectContinuityContext
 import com.example.data.ai.StoryboardSceneDraft
 import com.example.data.ai.StudioImageSize
-import com.example.data.firebase.AgnesConnectionDoc
-import com.example.data.firebase.GenerationRecordDoc
-import com.example.data.firebase.ProjectSceneDoc
-import com.example.data.firebase.StudioFirestoreRepository
-import com.example.data.firebase.StudioProjectDoc
+import com.example.data.local.AgnesConnectionDoc
 import com.example.data.local.DurationPlanner
+import com.example.data.local.GenerationRecordDoc
+import com.example.data.local.LOCAL_WORKSPACE_ID
 import com.example.data.local.LocalMediaAssetEntity
+import com.example.data.local.LocalStudioRepository
 import com.example.data.local.OrchestrationCheckpointEntity
+import com.example.data.local.ProjectSceneDoc
 import com.example.data.local.StudioLocalDao
+import com.example.data.local.StudioProjectDoc
 import com.example.media.ExportOutput
 import com.example.media.MediaAssetManager
 import com.example.media.MediaKind
 import com.example.media.TimelineClipConfig
 import com.example.media.VideoTimelineEngine
+import com.example.security.AiServiceKeySlot
 import com.example.security.SecureApiKeyManager
 import com.example.worker.LongVideoOrchestratorWorker
-import com.google.firebase.ai.type.Content
-import com.google.firebase.ai.type.content
-import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -58,14 +62,25 @@ data class KeyConnectionUiState(
     val isChecking: Boolean = true,
     val hasLocalEncryptedKey: Boolean = false,
     val keyHint: String? = null,
-    val firestoreDoc: AgnesConnectionDoc? = null,
+    val connectionDoc: AgnesConnectionDoc? = null,
     val isValidating: Boolean = false,
     val validationMessage: String? = null,
     val validationError: String? = null,
+    val hasGeminiEncryptedKey: Boolean = false,
+    val geminiKeyHint: String? = null,
+    val isGeminiValidating: Boolean = false,
+    val geminiValidationMessage: String? = null,
+    val geminiValidationError: String? = null,
     val setupSkippedForSession: Boolean = false
 ) {
     val isConnected: Boolean
-        get() = hasLocalEncryptedKey && (firestoreDoc?.connected == true || keyHint != null)
+        get() = hasLocalEncryptedKey && (connectionDoc?.connected == true || keyHint != null)
+
+    val isGeminiConnected: Boolean
+        get() = hasGeminiEncryptedKey && geminiKeyHint != null
+
+    val hasAnyKey: Boolean
+        get() = hasLocalEncryptedKey || hasGeminiEncryptedKey
 }
 
 data class SingleGenerationUiState(
@@ -93,14 +108,14 @@ data class DiagnosticTestResult(
 
 class StudioViewModel(
     private val appContext: Context,
-    private val firestoreRepo: StudioFirestoreRepository,
+    private val localRepo: LocalStudioRepository,
     private val localDao: StudioLocalDao,
     private val keyManager: SecureApiKeyManager,
     private val agnesClient: AgnesApiClient,
     private val geminiService: GeminiStudioService,
     private val mediaManager: MediaAssetManager,
     private val timelineEngine: VideoTimelineEngine,
-    val currentUserId: String
+    val workspaceId: String = LOCAL_WORKSPACE_ID
 ) : ViewModel() {
 
     private val _keyState = MutableStateFlow(KeyConnectionUiState())
@@ -138,56 +153,57 @@ class StudioViewModel(
     val toastMessage: StateFlow<String?> = _toastMessage.asStateFlow()
 
     val projectsState: StateFlow<UiState<List<StudioProjectDoc>>> =
-        firestoreRepo.observeProjects(currentUserId)
+        localRepo.observeProjects(workspaceId)
             .map<List<StudioProjectDoc>, UiState<List<StudioProjectDoc>>> { UiState.Success(it) }
             .catch { error ->
-                val fsErr = unwrapFirestoreError(error)
-                if (fsErr == null && error is CancellationException) throw error
-                emit(UiState.Error((fsErr ?: error).localizedMessage ?: "Failed to load projects"))
+                if (error is CancellationException) throw error
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load local projects"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
 
     val generationsState: StateFlow<UiState<List<GenerationRecordDoc>>> =
-        firestoreRepo.observeGenerations(currentUserId)
+        localRepo.observeGenerations(workspaceId)
             .map<List<GenerationRecordDoc>, UiState<List<GenerationRecordDoc>>> { UiState.Success(it) }
             .catch { error ->
-                val fsErr = unwrapFirestoreError(error)
-                if (fsErr == null && error is CancellationException) throw error
-                emit(UiState.Error((fsErr ?: error).localizedMessage ?: "Failed to load generation history"))
+                if (error is CancellationException) throw error
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load local generation history"))
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), UiState.Loading)
 
     val localMediaAssets: StateFlow<List<LocalMediaAssetEntity>> =
-        localDao.observeAssets(currentUserId)
+        localDao.observeAssets(workspaceId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val checkpoints: StateFlow<List<OrchestrationCheckpointEntity>> =
-        localDao.observeCheckpoints(currentUserId)
+        localDao.observeCheckpoints(workspaceId)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     init {
         refreshKeyConnection()
         viewModelScope.launch {
-            firestoreRepo.observeConnectionSettings(currentUserId)
+            localRepo.observeConnectionSettings(workspaceId)
                 .catch { error ->
-                    val fsErr = unwrapFirestoreError(error)
-                    if (fsErr == null && error is CancellationException) throw error
-                    Log.w(TAG, "Connection settings listener error", fsErr ?: error)
+                    if (error is CancellationException) throw error
+                    Log.w(TAG, "Local connection settings error", error)
                 }
                 .collect { doc ->
-                    _keyState.value = _keyState.value.copy(firestoreDoc = doc)
+                    _keyState.value = _keyState.value.copy(connectionDoc = doc)
                 }
         }
     }
 
     fun refreshKeyConnection() {
         viewModelScope.launch {
-            val hasKey = keyManager.hasKey(currentUserId)
-            val hint = keyManager.getKeyHint(currentUserId)
+            val hasAgnes = keyManager.hasKey(workspaceId, AiServiceKeySlot.AGNES)
+            val agnesHint = keyManager.getKeyHint(workspaceId, AiServiceKeySlot.AGNES)
+            val hasGemini = keyManager.hasKey(workspaceId, AiServiceKeySlot.GEMINI)
+            val geminiHint = keyManager.getKeyHint(workspaceId, AiServiceKeySlot.GEMINI)
             _keyState.value = _keyState.value.copy(
                 isChecking = false,
-                hasLocalEncryptedKey = hasKey,
-                keyHint = hint
+                hasLocalEncryptedKey = hasAgnes,
+                keyHint = agnesHint,
+                hasGeminiEncryptedKey = hasGemini,
+                geminiKeyHint = geminiHint
             )
         }
     }
@@ -201,16 +217,19 @@ class StudioViewModel(
     }
 
     fun validateAndSaveApiKey(rawKey: String, preferredModel: AgnesVideoModel = AgnesVideoModel.FLASH) {
+        val clean = rawKey.trim()
+        if (clean.isBlank()) return
         viewModelScope.launch {
             _keyState.value = _keyState.value.copy(
                 isValidating = true,
                 validationError = null,
                 validationMessage = null
             )
-            when (val result = agnesClient.validateApiKey(rawKey)) {
+            when (val result = agnesClient.validateApiKey(clean)) {
                 is AgnesKeyValidationResult.Valid -> {
-                    val hint = keyManager.saveKey(currentUserId, rawKey)
-                    firestoreRepo.saveConnectionStatus(
+                    val hint = keyManager.saveKey(workspaceId, clean, AiServiceKeySlot.AGNES)
+                    localRepo.saveConnectionStatus(
+                        userId = workspaceId,
                         connected = true,
                         keyHint = hint,
                         preferredModel = preferredModel.id,
@@ -224,6 +243,7 @@ class StudioViewModel(
                         validationMessage = result.detail,
                         validationError = null
                     )
+                    _toastMessage.value = "Agnes AI key verified and encrypted ($hint)"
                 }
                 is AgnesKeyValidationResult.Invalid -> {
                     _keyState.value = _keyState.value.copy(
@@ -241,10 +261,35 @@ class StudioViewModel(
         }
     }
 
+    fun saveApiKeyLocallyOnly(rawKey: String, preferredModel: AgnesVideoModel = AgnesVideoModel.FLASH) {
+        val clean = rawKey.trim()
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            val hint = keyManager.saveKey(workspaceId, clean, AiServiceKeySlot.AGNES)
+            localRepo.saveConnectionStatus(
+                userId = workspaceId,
+                connected = true,
+                keyHint = hint,
+                preferredModel = preferredModel.id,
+                validationStatus = "SAVED_LOCAL"
+            )
+            _keyState.value = _keyState.value.copy(
+                isChecking = false,
+                hasLocalEncryptedKey = true,
+                keyHint = hint,
+                isValidating = false,
+                validationMessage = "Agnes AI key saved encrypted on-device ($hint).",
+                validationError = null
+            )
+            _toastMessage.value = "Agnes AI key encrypted inside the app ($hint)"
+        }
+    }
+
     fun disconnectAndDeleteKey() {
         viewModelScope.launch {
-            keyManager.deleteKey(currentUserId)
-            firestoreRepo.saveConnectionStatus(
+            keyManager.deleteKey(workspaceId, AiServiceKeySlot.AGNES)
+            localRepo.saveConnectionStatus(
+                userId = workspaceId,
                 connected = false,
                 keyHint = "",
                 preferredModel = AgnesVideoModel.FLASH.id,
@@ -253,19 +298,85 @@ class StudioViewModel(
             _keyState.value = _keyState.value.copy(
                 hasLocalEncryptedKey = false,
                 keyHint = null,
-                validationMessage = "Personal API key removed from Android Keystore.",
+                validationMessage = "Agnes AI key removed from Android Keystore.",
                 validationError = null
             )
         }
     }
 
+    fun validateAndSaveGeminiKey(rawKey: String) {
+        val clean = rawKey.trim()
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            _keyState.value = _keyState.value.copy(
+                isGeminiValidating = true,
+                geminiValidationError = null,
+                geminiValidationMessage = null
+            )
+            when (val result = geminiService.validateApiKey(clean)) {
+                is GeminiKeyValidationResult.Valid -> {
+                    val hint = keyManager.saveKey(workspaceId, clean, AiServiceKeySlot.GEMINI)
+                    _keyState.value = _keyState.value.copy(
+                        isChecking = false,
+                        hasGeminiEncryptedKey = true,
+                        geminiKeyHint = hint,
+                        isGeminiValidating = false,
+                        geminiValidationMessage = result.detail,
+                        geminiValidationError = null
+                    )
+                    _toastMessage.value = "Gemini API key verified and encrypted ($hint)"
+                }
+                is GeminiKeyValidationResult.Invalid -> {
+                    _keyState.value = _keyState.value.copy(
+                        isGeminiValidating = false,
+                        geminiValidationError = result.message
+                    )
+                }
+                is GeminiKeyValidationResult.NetworkError -> {
+                    _keyState.value = _keyState.value.copy(
+                        isGeminiValidating = false,
+                        geminiValidationError = result.message
+                    )
+                }
+            }
+        }
+    }
+
+    fun saveGeminiKeyLocallyOnly(rawKey: String) {
+        val clean = rawKey.trim()
+        if (clean.isBlank()) return
+        viewModelScope.launch {
+            val hint = keyManager.saveKey(workspaceId, clean, AiServiceKeySlot.GEMINI)
+            _keyState.value = _keyState.value.copy(
+                isChecking = false,
+                hasGeminiEncryptedKey = true,
+                geminiKeyHint = hint,
+                isGeminiValidating = false,
+                geminiValidationMessage = "Gemini API key saved encrypted on-device ($hint).",
+                geminiValidationError = null
+            )
+            _toastMessage.value = "Gemini API key encrypted inside the app ($hint)"
+        }
+    }
+
+    fun deleteGeminiKey() {
+        viewModelScope.launch {
+            keyManager.deleteKey(workspaceId, AiServiceKeySlot.GEMINI)
+            _keyState.value = _keyState.value.copy(
+                hasGeminiEncryptedKey = false,
+                geminiKeyHint = null,
+                geminiValidationMessage = "Gemini API key removed from Android Keystore.",
+                geminiValidationError = null
+            )
+        }
+    }
+
     fun observeScenes(projectId: String): Flow<UiState<List<ProjectSceneDoc>>> =
-        firestoreRepo.observeScenes(currentUserId, projectId)
+        localRepo.observeScenes(projectId)
             .map<List<ProjectSceneDoc>, UiState<List<ProjectSceneDoc>>> { UiState.Success(it) }
             .catch { error ->
-                val fsErr = unwrapFirestoreError(error)
-                if (fsErr == null && error is CancellationException) throw error
-                emit(UiState.Error((fsErr ?: error).localizedMessage ?: "Failed to load scenes"))
+                if (error is CancellationException) throw error
+                emit(UiState.Error(error.localizedMessage ?: "Failed to load scenes"))
             }
 
     fun enhancePromptWithGemini(rawPrompt: String, mode: AgnesGenerationMode, onResult: (String) -> Unit) {
@@ -274,8 +385,13 @@ class StudioViewModel(
             return
         }
         viewModelScope.launch {
+            val geminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+            if (geminiKey.isNullOrBlank()) {
+                _toastMessage.value = "Add your Google Gemini API key in Settings to use Prompt Enhance."
+                return@launch
+            }
             _singleGenState.value = _singleGenState.value.copy(isEnhancingPrompt = true)
-            val res = geminiService.enhancePrompt(rawPrompt, mode.label) { partial ->
+            val res = geminiService.enhancePrompt(geminiKey, rawPrompt, mode.label) { partial ->
                 onResult(partial)
             }
             _singleGenState.value = _singleGenState.value.copy(isEnhancingPrompt = false)
@@ -299,10 +415,10 @@ class StudioViewModel(
         videoRefs: List<String>
     ) {
         viewModelScope.launch {
-            val apiKey = keyManager.getDecryptedKey(currentUserId)
+            val apiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.AGNES)
             if (apiKey.isNullOrBlank()) {
                 _singleGenState.value = SingleGenerationUiState(
-                    errorMessage = "Please connect your personal Agnes API key in Settings first."
+                    errorMessage = "Please save your personal Agnes API key in Settings first."
                 )
                 return@launch
             }
@@ -338,7 +454,7 @@ class StudioViewModel(
                 n = 1
             )
 
-            val genId = firestoreRepo.createGenerationRecord(
+            val genId = localRepo.createGenerationRecord(
                 GenerationRecordDoc(
                     model = model.id,
                     mode = mode.apiValue,
@@ -349,7 +465,8 @@ class StudioViewModel(
                     seed = seedVal,
                     status = "queued",
                     progress = 5L
-                )
+                ),
+                userId = workspaceId
             ).getOrNull()
 
             _singleGenState.value = _singleGenState.value.copy(
@@ -361,10 +478,9 @@ class StudioViewModel(
             when (val created = agnesClient.createVideo(apiKey, req)) {
                 is AgnesCreateResult.Success -> {
                     if (genId != null) {
-                        firestoreRepo.updateGenerationRecord(
-                            genId,
-                            mapOf("agnesVideoId" to created.videoId, "status" to "in_progress", "progress" to 15L)
-                        )
+                        localRepo.updateGenerationRecord(genId) {
+                            it.copy(agnesVideoId = created.videoId, status = "in_progress", progress = 15L)
+                        }
                     }
                     _singleGenState.value = _singleGenState.value.copy(
                         activeVideoId = created.videoId,
@@ -383,10 +499,9 @@ class StudioViewModel(
                                 progress = pct
                             )
                             if (genId != null) {
-                                firestoreRepo.updateGenerationRecord(
-                                    genId,
-                                    mapOf("status" to status, "progress" to pct.toLong())
-                                )
+                                localRepo.updateGenerationRecord(genId) {
+                                    it.copy(status = status, progress = pct.toLong())
+                                }
                             }
                         }
                     )
@@ -423,16 +538,15 @@ class StudioViewModel(
                     }
 
                     if (genId != null) {
-                        firestoreRepo.updateGenerationRecord(
-                            genId,
-                            mapOf(
-                                "status" to "completed",
-                                "progress" to 100L,
-                                "resultUrl" to url,
-                                "localFilePath" to localPath,
-                                "thumbnailPath" to inspection?.firstFramePath
+                        localRepo.updateGenerationRecord(genId) {
+                            it.copy(
+                                status = "completed",
+                                progress = 100L,
+                                resultUrl = url,
+                                localFilePath = localPath,
+                                thumbnailPath = inspection?.firstFramePath
                             )
-                        )
+                        }
                     }
                     _singleGenState.value = SingleGenerationUiState(
                         isSubmitting = false,
@@ -455,10 +569,9 @@ class StudioViewModel(
 
     private suspend fun failSingleGen(genId: String?, message: String) {
         if (genId != null) {
-            firestoreRepo.updateGenerationRecord(
-                genId,
-                mapOf("status" to "failed", "errorMessage" to message.take(480))
-            )
+            localRepo.updateGenerationRecord(genId) {
+                it.copy(status = "failed", errorMessage = message.take(480))
+            }
         }
         _singleGenState.value = SingleGenerationUiState(
             isSubmitting = false,
@@ -488,7 +601,7 @@ class StudioViewModel(
             localDao.upsertAsset(
                 LocalMediaAssetEntity(
                     id = inspected.id,
-                    userId = currentUserId,
+                    userId = workspaceId,
                     kind = inspected.kind.name,
                     uriString = inspected.uriString,
                     displayName = inspected.displayName,
@@ -520,7 +633,7 @@ class StudioViewModel(
             localDao.upsertAsset(
                 LocalMediaAssetEntity(
                     id = "url_${System.currentTimeMillis()}",
-                    userId = currentUserId,
+                    userId = workspaceId,
                     kind = kind.name,
                     uriString = trimmed,
                     displayName = label.ifBlank { trimmed.substringAfterLast('/').take(28).ifBlank { "Remote ${kind.name}" } },
@@ -548,16 +661,53 @@ class StudioViewModel(
         }
     }
 
-    fun generateAiReferenceImage(prompt: String, aspectRatio: String, size: StudioImageSize) {
+    fun generateAiReferenceImage(
+        prompt: String,
+        aspectRatio: String,
+        size: StudioImageSize,
+        provider: ImageGenerationProvider = ImageGenerationProvider.GEMINI
+    ) {
         if (prompt.isBlank()) return
         viewModelScope.launch {
             _aiImageState.value = UiState.Loading
-            val res = geminiService.generateReferenceImage(prompt, aspectRatio, size)
-            res.onSuccess { bmp ->
-                val file = mediaManager.saveBitmapToStudioMedia(bmp, "nano_banana_${size.label}")
+
+            val bmpResult = when (provider) {
+                ImageGenerationProvider.GEMINI -> {
+                    val geminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+                    if (geminiKey.isNullOrBlank()) {
+                        _aiImageState.value = UiState.Error(
+                            "Google Gemini API key is required for Gemini Image Studio. Add it in Settings or switch to Agnes Image 2.5."
+                        )
+                        return@launch
+                    }
+                    geminiService.generateReferenceImage(geminiKey, prompt, aspectRatio, size)
+                }
+                ImageGenerationProvider.AGNES -> {
+                    val agnesKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.AGNES)
+                    if (agnesKey.isNullOrBlank()) {
+                        _aiImageState.value = UiState.Error(
+                            "Agnes AI API key is required for Agnes Image 2.5 Flash. Add it in Settings."
+                        )
+                        return@launch
+                    }
+                    when (val res = agnesClient.generateImage(agnesKey, prompt, aspectRatio, size.label)) {
+                        is AgnesImageResult.Success -> runCatching {
+                            BitmapFactory.decodeByteArray(res.imageBytes, 0, res.imageBytes.size)
+                                ?: throw IllegalStateException("Failed to decode Agnes image output.")
+                        }
+                        is AgnesImageResult.Unauthorized -> Result.failure(IllegalStateException(res.message))
+                        is AgnesImageResult.RateLimited -> Result.failure(IllegalStateException(res.message))
+                        is AgnesImageResult.Error -> Result.failure(IllegalStateException(res.message))
+                    }
+                }
+            }
+
+            bmpResult.onSuccess { bmp ->
+                val prefix = if (provider == ImageGenerationProvider.AGNES) "agnes_img_${size.label}" else "gemini_img_${size.label}"
+                val file = mediaManager.saveBitmapToStudioMedia(bmp, prefix)
                 val entity = LocalMediaAssetEntity(
                     id = "ai_img_${System.currentTimeMillis()}",
-                    userId = currentUserId,
+                    userId = workspaceId,
                     kind = MediaKind.IMAGE.name,
                     uriString = Uri.fromFile(file).toString(),
                     displayName = "AI ${size.label}: ${prompt.take(22)}",
@@ -579,21 +729,32 @@ class StudioViewModel(
         }
     }
 
-    fun generateAiVoiceover(scriptText: String) {
+    fun generateAiVoiceover(scriptText: String, voice: GeminiTtsVoice = GeminiTtsVoice.KORE) {
         if (scriptText.isBlank()) return
         viewModelScope.launch {
+            val geminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+            if (geminiKey.isNullOrBlank()) {
+                _aiTtsState.value = UiState.Error(
+                    "Google Gemini API key is required for AI Voiceover (TTS). Add your Gemini key in Settings."
+                )
+                return@launch
+            }
             _aiTtsState.value = UiState.Loading
-            val res = geminiService.generateTtsAudioBytes(scriptText)
+            val res = geminiService.generateTtsAudioBytes(geminiKey, scriptText, voice)
             res.onSuccess { (bytes, mime) ->
-                val ext = if ("wav" in mime) "wav" else "mp3"
+                val ext = when {
+                    "wav" in mime.lowercase() -> "wav"
+                    "ogg" in mime.lowercase() -> "ogg"
+                    else -> "mp3"
+                }
                 val file = File(mediaManager.mediaRootDir(), "voiceover_${System.currentTimeMillis()}.$ext")
                 FileOutputStream(file).use { it.write(bytes) }
                 val entity = LocalMediaAssetEntity(
                     id = "ai_vo_${System.currentTimeMillis()}",
-                    userId = currentUserId,
+                    userId = workspaceId,
                     kind = MediaKind.AUDIO.name,
                     uriString = Uri.fromFile(file).toString(),
-                    displayName = "Voiceover: ${scriptText.take(20)}",
+                    displayName = "Voiceover (${voice.voiceName}): ${scriptText.take(18)}",
                     mimeType = mime,
                     sizeBytes = file.length(),
                     width = null,
@@ -605,7 +766,7 @@ class StudioViewModel(
                 )
                 localDao.upsertAsset(entity)
                 _aiTtsState.value = UiState.Success(entity)
-                _toastMessage.value = "Voiceover saved to Media Vault"
+                _toastMessage.value = "Voiceover (${voice.voiceName}) saved to Media Vault"
             }.onFailure { err ->
                 _aiTtsState.value = UiState.Error(err.localizedMessage ?: "TTS voiceover failed")
             }
@@ -619,9 +780,16 @@ class StudioViewModel(
         continuity: ProjectContinuityContext
     ) {
         viewModelScope.launch {
+            val geminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+            if (geminiKey.isNullOrBlank()) {
+                _storyboardDraft.value = UiState.Error(
+                    "Google Gemini API key is required to auto-plan storyboards. Add it in Settings."
+                )
+                return@launch
+            }
             _storyboardDraft.value = UiState.Loading
             val durations = DurationPlanner.planSceneDurations(targetSeconds)
-            val res = geminiService.generateStoryboard(title, concept, durations, continuity)
+            val res = geminiService.generateStoryboard(geminiKey, title, concept, durations, continuity)
             res.onSuccess { list ->
                 _storyboardDraft.value = UiState.Success(list)
             }.onFailure { err ->
@@ -642,6 +810,10 @@ class StudioViewModel(
         onCreated: (String) -> Unit
     ) {
         viewModelScope.launch {
+            if (startImmediately && !keyManager.hasKey(workspaceId, AiServiceKeySlot.AGNES)) {
+                _toastMessage.value = "Save your Agnes AI API key in Settings before starting video production."
+                return@launch
+            }
             val durations = if (draftScenes.isNotEmpty()) {
                 draftScenes.map { it.durationSec }
             } else {
@@ -682,36 +854,42 @@ class StudioViewModel(
                 continuityCameraStyle = continuity.cameraStyle
             )
 
-            firestoreRepo.createProjectWithScenes(project, scenes)
+            localRepo.createProjectWithScenes(project, scenes, workspaceId)
                 .onSuccess { projectId ->
                     if (startImmediately) {
-                        LongVideoOrchestratorWorker.enqueueProjectProduction(appContext, projectId, currentUserId)
+                        LongVideoOrchestratorWorker.enqueueProjectProduction(appContext, projectId, workspaceId)
                     }
                     onCreated(projectId)
                 }
                 .onFailure { err ->
-                    _toastMessage.value = err.localizedMessage ?: "Failed to save project"
+                    _toastMessage.value = err.localizedMessage ?: "Failed to save project locally"
                 }
         }
     }
 
     fun startOrResumeProject(projectId: String) {
         viewModelScope.launch {
-            firestoreRepo.updateProjectFields(projectId, mapOf("status" to "RUNNING", "lastError" to null))
-            LongVideoOrchestratorWorker.enqueueProjectProduction(appContext, projectId, currentUserId)
+            localRepo.updateProject(projectId) {
+                it.copy(status = "RUNNING", lastError = null)
+            }
+            LongVideoOrchestratorWorker.enqueueProjectProduction(appContext, projectId, workspaceId)
         }
     }
 
     fun pauseProject(projectId: String) {
         viewModelScope.launch {
-            firestoreRepo.updateProjectFields(projectId, mapOf("status" to "PAUSED"))
+            localRepo.updateProject(projectId) {
+                it.copy(status = "PAUSED")
+            }
             LongVideoOrchestratorWorker.cancelProjectProduction(appContext, projectId)
         }
     }
 
     fun cancelProject(projectId: String) {
         viewModelScope.launch {
-            firestoreRepo.updateProjectFields(projectId, mapOf("status" to "CANCELLED"))
+            localRepo.updateProject(projectId) {
+                it.copy(status = "CANCELLED")
+            }
             LongVideoOrchestratorWorker.cancelProjectProduction(appContext, projectId)
         }
     }
@@ -719,53 +897,46 @@ class StudioViewModel(
     fun deleteProject(projectId: String) {
         viewModelScope.launch {
             LongVideoOrchestratorWorker.cancelProjectProduction(appContext, projectId)
-            firestoreRepo.deleteProject(projectId)
+            localRepo.deleteProject(projectId)
         }
     }
 
     fun updateScenePrompt(projectId: String, sceneId: String, prompt: String, camera: String, lighting: String, subtitle: String) {
         viewModelScope.launch {
-            firestoreRepo.updateSceneFields(
-                projectId,
-                sceneId,
-                mapOf(
-                    "prompt" to prompt.trim(),
-                    "cameraInstruction" to camera.trim(),
-                    "lightingInstruction" to lighting.trim(),
-                    "subtitleText" to subtitle.trim().takeIf { it.isNotBlank() }
+            localRepo.updateScene(sceneId) {
+                it.copy(
+                    prompt = prompt.trim(),
+                    cameraInstruction = camera.trim(),
+                    lightingInstruction = lighting.trim(),
+                    subtitleText = subtitle.trim().takeIf { s -> s.isNotBlank() }
                 )
-            )
+            }
             _toastMessage.value = "Scene updated"
         }
     }
 
     fun regenerateScene(projectId: String, scene: ProjectSceneDoc, allScenes: List<ProjectSceneDoc>) {
         viewModelScope.launch {
-            firestoreRepo.updateSceneFields(
-                projectId,
-                scene.id,
-                mapOf(
-                    "status" to "PENDING",
-                    "agnesVideoId" to null,
-                    "errorMessage" to null,
-                    "progress" to 0L
+            localRepo.updateScene(scene.id) {
+                it.copy(
+                    status = "PENDING",
+                    agnesVideoId = null,
+                    errorMessage = null,
+                    progress = 0L
                 )
-            )
-            // Mark downstream scenes that depended on this scene's last frame as needing updated frame linkage
+            }
             val downstream = allScenes.filter { it.orderIndex > scene.orderIndex }
             downstream.forEach { ds ->
                 if (ds.orderIndex == scene.orderIndex + 1) {
-                    firestoreRepo.updateSceneFields(
-                        projectId,
-                        ds.id,
-                        mapOf("sourceFrameSceneId" to scene.id)
-                    )
+                    localRepo.updateScene(ds.id) {
+                        it.copy(sourceFrameSceneId = scene.id)
+                    }
                 }
             }
             LongVideoOrchestratorWorker.enqueueProjectProduction(
                 appContext,
                 projectId,
-                currentUserId,
+                workspaceId,
                 singleSceneId = scene.id
             )
         }
@@ -773,8 +944,7 @@ class StudioViewModel(
 
     fun reorderScene(projectId: String, sceneA: ProjectSceneDoc, sceneB: ProjectSceneDoc) {
         viewModelScope.launch {
-            firestoreRepo.updateSceneFields(projectId, sceneA.id, mapOf("orderIndex" to sceneB.orderIndex))
-            firestoreRepo.updateSceneFields(projectId, sceneB.id, mapOf("orderIndex" to sceneA.orderIndex))
+            localRepo.reorderScenes(sceneA.id, sceneA.orderIndex, sceneB.id, sceneB.orderIndex)
         }
     }
 
@@ -798,10 +968,10 @@ class StudioViewModel(
             )
             _exportProgress.value = null
             res.onSuccess { output ->
-                firestoreRepo.updateProjectFields(
-                    projectId,
-                    mapOf("exportedVideoUri" to Uri.fromFile(output.mp4File).toString())
-                )
+                val uriStr = Uri.fromFile(output.mp4File).toString()
+                localRepo.updateProject(projectId) {
+                    it.copy(exportedVideoUri = uriStr)
+                }
                 _exportResult.value = UiState.Success(output)
                 _toastMessage.value = "MP4 exported successfully!"
             }.onFailure { err ->
@@ -824,15 +994,18 @@ class StudioViewModel(
 
     fun sendDirectorChatMessage(userMessage: String) {
         if (userMessage.isBlank()) return
-        val currentHistory = _chatMessages.value
-        val sdkHistory: List<Content> = currentHistory.map { msg ->
-            content(if (msg.isUser) "user" else "model") { text(msg.text) }
-        }
-        _chatMessages.value = currentHistory + DirectorChatMessage(true, userMessage) + DirectorChatMessage(false, "")
-        _isChatStreaming.value = true
-
         viewModelScope.launch {
-            val res = geminiService.chatWithDirector(sdkHistory, userMessage) { partial ->
+            val geminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+            if (geminiKey.isNullOrBlank()) {
+                _toastMessage.value = "Add your Google Gemini API key in Settings to chat with Director AI."
+                return@launch
+            }
+            val currentHistory = _chatMessages.value
+            val pairHistory = currentHistory.map { it.isUser to it.text }
+            _chatMessages.value = currentHistory + DirectorChatMessage(true, userMessage) + DirectorChatMessage(false, "")
+            _isChatStreaming.value = true
+
+            val res = geminiService.chatWithDirector(geminiKey, pairHistory, userMessage) { partial ->
                 val list = _chatMessages.value.toMutableList()
                 if (list.isNotEmpty()) {
                     list[list.lastIndex] = DirectorChatMessage(false, partial)
@@ -851,44 +1024,44 @@ class StudioViewModel(
     }
 
     /**
-     * Runs real API verification checks (non-billable protocol/auth/validation checks + optional live job test).
+     * Runs verification checks across BOTH Agnes AI (Video & Image) and Google Gemini (Image, TTS Audio, Director).
      */
     fun runApiDiagnostics(includeLiveFlashGeneration: Boolean = false) {
         viewModelScope.launch {
             _isRunningDiagnostics.value = true
             val results = mutableListOf<DiagnosticTestResult>()
 
-            // Test 1: Invalid API key rejection
-            val invalidRes = agnesClient.validateApiKey("agnes_invalid_key_test_000")
+            // 1. Agnes Invalid Key Rejection
+            val invalidAgnes = agnesClient.validateApiKey("agnes_invalid_key_test_000")
             results.add(
                 DiagnosticTestResult(
-                    testName = "Invalid API Key Rejection",
-                    passed = invalidRes is AgnesKeyValidationResult.Invalid,
-                    details = invalidRes.toString()
+                    testName = "Agnes Invalid Key Rejection",
+                    passed = invalidAgnes is AgnesKeyValidationResult.Invalid,
+                    details = invalidAgnes.toString()
                 )
             )
 
-            // Test 2: Saved Personal Key Authentication
-            val savedKey = keyManager.getDecryptedKey(currentUserId)
-            if (savedKey.isNullOrBlank()) {
+            // 2. Saved Agnes Key Authentication
+            val savedAgnesKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.AGNES)
+            if (savedAgnesKey.isNullOrBlank()) {
                 results.add(
                     DiagnosticTestResult(
-                        testName = "Personal Key Authentication",
+                        testName = "Agnes Video & Image Key",
                         passed = false,
-                        details = "No saved API key found in Android Keystore."
+                        details = "Not configured in Android Keystore."
                     )
                 )
             } else {
-                val validRes = agnesClient.validateApiKey(savedKey)
+                val validRes = agnesClient.validateApiKey(savedAgnesKey)
                 results.add(
                     DiagnosticTestResult(
-                        testName = "Personal Key Authentication",
+                        testName = "Agnes Video & Image Key",
                         passed = validRes is AgnesKeyValidationResult.Valid,
                         details = validRes.toString()
                     )
                 )
 
-                // Test 3: Unsupported model/media validation (e.g., Flash with video ref / 2K resolution)
+                // 3. Unsupported model/media capability guard
                 val badReq = AgnesVideoCreateRequest(
                     model = AgnesVideoModel.FLASH.id,
                     prompt = "Diagnostic validation",
@@ -897,7 +1070,7 @@ class StudioViewModel(
                     size = "2K",
                     videos = listOf("https://example.com/clip.mp4")
                 )
-                val badRes = agnesClient.createVideo(savedKey, badReq)
+                val badRes = agnesClient.createVideo(savedAgnesKey, badReq)
                 results.add(
                     DiagnosticTestResult(
                         testName = "Unsupported Capability Guard (Flash 2K + Video Ref)",
@@ -906,7 +1079,7 @@ class StudioViewModel(
                     )
                 )
 
-                // Test 4: Optional Live Flash Text-to-Video submission
+                // 4. Optional Live Flash Text-to-Video submission
                 if (includeLiveFlashGeneration) {
                     val liveReq = AgnesVideoCreateRequest(
                         model = AgnesVideoModel.FLASH.id,
@@ -917,9 +1090,9 @@ class StudioViewModel(
                         aspectRatio = "16:9",
                         n = 1
                     )
-                    val createRes = agnesClient.createVideo(savedKey, liveReq)
+                    val createRes = agnesClient.createVideo(savedAgnesKey, liveReq)
                     if (createRes is AgnesCreateResult.Success) {
-                        val pollRes = agnesClient.awaitCompletion(savedKey, createRes.videoId, AgnesVideoModel.FLASH.id, maxAttempts = 36)
+                        val pollRes = agnesClient.awaitCompletion(savedAgnesKey, createRes.videoId, AgnesVideoModel.FLASH.id, maxAttempts = 36)
                         results.add(
                             DiagnosticTestResult(
                                 testName = "Live Text-to-Video (agnes-video-2.5-flash)",
@@ -939,7 +1112,37 @@ class StudioViewModel(
                 }
             }
 
-            // Test 5: Duration Decomposition Planner
+            // 5. Gemini Invalid Key Rejection & Saved Gemini Key Authentication (Image / TTS Audio / Director)
+            val invalidGemini = geminiService.validateApiKey("AIzaInvalidTestKey000")
+            results.add(
+                DiagnosticTestResult(
+                    testName = "Gemini Invalid Key Rejection",
+                    passed = invalidGemini is GeminiKeyValidationResult.Invalid,
+                    details = invalidGemini.toString()
+                )
+            )
+
+            val savedGeminiKey = keyManager.getDecryptedKey(workspaceId, AiServiceKeySlot.GEMINI)
+            if (savedGeminiKey.isNullOrBlank()) {
+                results.add(
+                    DiagnosticTestResult(
+                        testName = "Gemini Audio (TTS), Image & Director Key",
+                        passed = false,
+                        details = "Not configured in Android Keystore."
+                    )
+                )
+            } else {
+                val validGemini = geminiService.validateApiKey(savedGeminiKey)
+                results.add(
+                    DiagnosticTestResult(
+                        testName = "Gemini Audio (TTS), Image & Director Key",
+                        passed = validGemini is GeminiKeyValidationResult.Valid,
+                        details = validGemini.toString()
+                    )
+                )
+            }
+
+            // 6. Duration Decomposition Planner
             val plan300 = DurationPlanner.planSceneDurations(300)
             results.add(
                 DiagnosticTestResult(
@@ -953,11 +1156,6 @@ class StudioViewModel(
             _isRunningDiagnostics.value = false
         }
     }
-
-    private fun unwrapFirestoreError(error: Throwable): FirebaseFirestoreException? =
-        generateSequence(error) { it.cause }
-            .filterIsInstance<FirebaseFirestoreException>()
-            .firstOrNull()
 
     companion object {
         private const val TAG = "StudioViewModel"

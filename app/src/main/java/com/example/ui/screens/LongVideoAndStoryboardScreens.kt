@@ -65,16 +65,18 @@ import com.example.data.agnes.AgnesCapabilities
 import com.example.data.agnes.AgnesVideoModel
 import com.example.data.ai.ProjectContinuityContext
 import com.example.data.ai.StoryboardSceneDraft
-import com.example.data.firebase.ProjectSceneDoc
-import com.example.data.firebase.StudioProjectDoc
 import com.example.data.local.DurationPlanner
 import com.example.data.local.OrchestrationCheckpointEntity
+import com.example.data.local.ProjectSceneDoc
+import com.example.data.local.StudioProjectDoc
+import com.example.ui.components.MissingApiKeyBanner
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StudioGlassCard
 import com.example.ui.components.StudioPrimaryButton
 import com.example.ui.components.StudioVideoPlayer
 import com.example.ui.viewmodel.DirectorChatMessage
+import com.example.ui.viewmodel.KeyConnectionUiState
 import com.example.ui.viewmodel.UiState
 import java.io.File
 import kotlin.math.roundToInt
@@ -82,9 +84,11 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun LongVideoStudioScreen(
+    keyState: KeyConnectionUiState,
     storyboardState: UiState<List<StoryboardSceneDraft>>,
     chatMessages: List<DirectorChatMessage>,
     isChatStreaming: Boolean,
+    onOpenSettings: () -> Unit,
     onGenerateStoryboard: (String, String, Int, ProjectContinuityContext) -> Unit,
     onCreateProject: (
         title: String,
@@ -161,6 +165,27 @@ fun LongVideoStudioScreen(
                     }
                 }
             )
+        }
+
+        if (!keyState.isConnected || !keyState.isGeminiConnected) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (!keyState.isConnected) {
+                        MissingApiKeyBanner(
+                            message = stringResource(R.string.agnes_key_missing_banner),
+                            actionLabel = stringResource(R.string.configure_key_btn),
+                            onActionClick = onOpenSettings
+                        )
+                    }
+                    if (!keyState.isGeminiConnected) {
+                        MissingApiKeyBanner(
+                            message = stringResource(R.string.gemini_key_missing_banner),
+                            actionLabel = stringResource(R.string.configure_key_btn),
+                            onActionClick = onOpenSettings
+                        )
+                    }
+                }
+            }
         }
 
         // 1. Project Concept & Target Duration

@@ -19,28 +19,9 @@
     <string name="action_share">共有</string>
     <string name="action_preview">プレビュー</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">サインイン</string>
-    <string name="auth_tab_sign_up">アカウント作成</string>
-    <string name="auth_hero_badge">AI ビデオスタジオ</string>
-    <string name="auth_welcome_title">おかえりなさい</string>
-    <string name="auth_signup_title">スタジオアカウントを作成</string>
-    <string name="auth_welcome_subtitle">絵コンテ、クラウドプロジェクト、暗号化された Agnes API 環境にアクセスします。</string>
-    <string name="auth_signup_subtitle">4〜12秒のシーンや連続長編 AI 映画を制作する専用ワークスペースを作成します。</string>
-    <string name="sign_in_google">Google で続行</string>
-    <string name="sign_up_google">Google で登録</string>
-    <string name="auth_or_divider">または他の方法で続行</string>
-    <string name="auth_display_name_label">クリエイター名 / スタジオ名</string>
-    <string name="auth_email_label">メールアドレス</string>
-    <string name="auth_email_placeholder">you@studio.com</string>
-    <string name="auth_send_magic_link">メールログインリンクを送信</string>
-    <string name="auth_signup_magic_link">メールリンクでアカウント登録</string>
-    <string name="auth_magic_link_sent">%1$s に確認リンクを送信しました。リンクを開くか、以下に URL を貼り付けてください。</string>
-    <string name="auth_paste_link_label">確認リンク URL を貼り付け</string>
-    <string name="auth_complete_link_button">リンクを確認してスタジオへ</string>
-    <string name="auth_provider_notice">Google サインインは即座に利用可能です。メールリンクは Firebase Console での有効化が必要です。</string>
-    <string name="auth_invalid_email">有効なメールアドレスを入力してください。</string>
-    <string name="auth_language_button">言語</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">AI ビデオスタジオ</string>
+    <string name="language_button">言語</string>
 
     <!-- Language Picker -->
     <string name="language_title">言語とレイアウト</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">個人用 Agnes API キー</string>
     <string name="api_key_input_label">Authorization Bearer キー</string>
     <string name="api_key_default_model">デフォルト動画モデル</string>
-    <string name="validate_and_connect">検証して接続</string>
+    <string name="validate_and_connect">検証して保存</string>
+    <string name="save_key_locally_btn">ローカルに保存（検証をスキップ）</string>
     <string name="validating_gateway">apihub.agnes-ai.com で認証中...</string>
     <string name="enter_studio">Agnes Studio を開く</string>
     <string name="explore_local_first">ローカル編集ツールを試す</string>
-    <string name="security_notice_title">セキュリティに関するお知らせ</string>
-    <string name="security_notice_body">API キーは Android Keystore で暗号化され、平文や Firestore に保存されません。</string>
+    <string name="security_notice_title">端末内セキュリティ</string>
+    <string name="security_notice_body">API キーは Android Keystore AES-256-GCM で暗号化されアプリ内に保存されます。プロジェクトや履歴は端末内のみに保持されます。</string>
     <string name="connected_status">接続済み</string>
     <string name="disconnected_status">未接続</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">設定＆API 診断</string>
     <string name="dark_theme_title">ダークシネマテーマ</string>
     <string name="dark_theme_subtitle">オブシディアンダーク / ライト</string>
-    <string name="diagnostics_title">Agnes API ライブ診断</string>
+    <string name="diagnostics_title">API ライブ診断</string>
     <string name="run_diagnostics_btn">API 検証を実行</string>
-    <string name="sign_out_btn">サインアウト</string>
-    <string name="account_card_title">接続済みアカウント</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">動画生成（Flash / Standard）および Agnes 2.5 画像生成に使用します。</string>
+    <string name="gemini_key_card_title">Google Gemini API キー</string>
+    <string name="gemini_key_input_label">Gemini API キー</string>
+    <string name="gemini_key_services_desc">音声ナレーション（TTS）、Gemini 画像生成、絵コンテ、プロンプト強化、AI 監督に必要です。</string>
+    <string name="validate_and_save_gemini">Gemini キーを検証・保存</string>
+    <string name="validating_gemini">generativelanguage.googleapis.com で認証中...</string>
+    <string name="configure_key_btn">キーを設定</string>
+    <string name="agnes_key_missing_banner">動画生成および Agnes 画像生成には Agnes API キーが必要です。</string>
+    <string name="gemini_key_missing_banner">音声ナレーション（TTS）、Gemini 画像、絵コンテ、AI 監督には Google Gemini API キーが必要です。</string>
+    <string name="image_engine_label">画像生成エンジン</string>
+    <string name="tts_voice_label">ナレーター音声</string>
+    <string name="tts_requires_gemini_note">Google Gemini API キーが必要です（Agnes AI には TTS 音声生成エンドポイントがありません）。</string>
 </resources>

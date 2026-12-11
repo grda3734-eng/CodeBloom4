@@ -19,28 +19,9 @@
     <string name="action_share">Partager</string>
     <string name="action_preview">Aperçu</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">Connexion</string>
-    <string name="auth_tab_sign_up">Créer un compte</string>
-    <string name="auth_hero_badge">STUDIO VIDÉO IA</string>
-    <string name="auth_welcome_title">Bon retour, Créateur</string>
-    <string name="auth_signup_title">Créez votre compte Studio</string>
-    <string name="auth_welcome_subtitle">Connectez-vous pour accéder à vos storyboards, projets cloud et clé Agnes chiffrée.</string>
-    <string name="auth_signup_subtitle">Ouvrez un espace privé pour réaliser des plans de 4 à 12s ou des films autonomes.</string>
-    <string name="sign_in_google">Continuer avec Google</string>
-    <string name="sign_up_google">S’inscrire avec Google</string>
-    <string name="auth_or_divider">OU CONTINUER AVEC</string>
-    <string name="auth_display_name_label">Nom du créateur ou studio</string>
-    <string name="auth_email_label">Adresse e-mail</string>
-    <string name="auth_email_placeholder">vous@studio.com</string>
-    <string name="auth_send_magic_link">Envoyer un lien de connexion</string>
-    <string name="auth_signup_magic_link">Créer un compte par lien e-mail</string>
-    <string name="auth_magic_link_sent">Lien envoyé à %1$s. Ouvrez-le ou collez l’URL complète ci-dessous.</string>
-    <string name="auth_paste_link_label">Coller l’URL du lien e-mail</string>
-    <string name="auth_complete_link_button">Vérifier le lien et entrer</string>
-    <string name="auth_provider_notice">Google fonctionne immédiatement. Le lien e-mail nécessite une activation dans Firebase Console.</string>
-    <string name="auth_invalid_email">Veuillez saisir une adresse e-mail valide.</string>
-    <string name="auth_language_button">Langue</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">STUDIO VIDÉO IA</string>
+    <string name="language_button">Langue</string>
 
     <!-- Language Picker -->
     <string name="language_title">Langue et mise en page</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">Clé API personnelle Agnes</string>
     <string name="api_key_input_label">Clé Bearer d’autorisation</string>
     <string name="api_key_default_model">Modèle vidéo par défaut</string>
-    <string name="validate_and_connect">Valider et connecter</string>
+    <string name="validate_and_connect">Valider et enregistrer</string>
+    <string name="save_key_locally_btn">Enregistrer localement (hors ligne)</string>
     <string name="validating_gateway">Validation avec apihub.agnes-ai.com...</string>
     <string name="enter_studio">Entrer dans Agnes Studio</string>
     <string name="explore_local_first">Explorer le studio et l’éditeur local</string>
-    <string name="security_notice_title">Note de sécurité</string>
-    <string name="security_notice_body">Votre clé est chiffrée via Android Keystore et jamais stockée en clair.</string>
+    <string name="security_notice_title">Sécurité locale sur l’appareil</string>
+    <string name="security_notice_body">Votre clé est chiffrée dans l’application via Android Keystore AES-256-GCM et vos données restent uniquement sur votre appareil.</string>
     <string name="connected_status">Connecté</string>
     <string name="disconnected_status">Non connecté</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">Paramètres &amp; Diagnostics</string>
     <string name="dark_theme_title">Thème cinéma sombre</string>
     <string name="dark_theme_subtitle">Obsidienne sombre ou studio clair</string>
-    <string name="diagnostics_title">Diagnostics API Agnes</string>
+    <string name="diagnostics_title">Diagnostics API en direct</string>
     <string name="run_diagnostics_btn">Lancer les tests API</string>
-    <string name="sign_out_btn">Se déconnecter</string>
-    <string name="account_card_title">Compte connecté</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">Alimente la génération vidéo (Flash &amp; Standard) et les images Agnes 2.5.</string>
+    <string name="gemini_key_card_title">Clé API Google Gemini</string>
+    <string name="gemini_key_input_label">Clé API Gemini</string>
+    <string name="gemini_key_services_desc">Alimente la voix off (TTS), le studio d’images Gemini, le storyboard, l’amélioration de prompt et l’IA Réalisateur.</string>
+    <string name="validate_and_save_gemini">Valider et enregistrer Gemini</string>
+    <string name="validating_gemini">Validation sur generativelanguage.googleapis.com...</string>
+    <string name="configure_key_btn">Configurer</string>
+    <string name="agnes_key_missing_banner">La clé API Agnes est requise pour générer des vidéos et des images Agnes.</string>
+    <string name="gemini_key_missing_banner">La clé API Google Gemini est requise pour la voix off (TTS), les images Gemini, le storyboard et l’IA Réalisateur.</string>
+    <string name="image_engine_label">Moteur de génération d’image</string>
+    <string name="tts_voice_label">Voix du narrateur</string>
+    <string name="tts_requires_gemini_note">Nécessite une clé API Google Gemini (Agnes AI ne propose pas de synthèse vocale TTS).</string>
 </resources>

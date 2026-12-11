@@ -5,26 +5,35 @@ import com.example.data.agnes.AgnesApiClient
 import com.example.data.agnes.AgnesCapabilities
 import com.example.data.agnes.AgnesCreateResult
 import com.example.data.agnes.AgnesGenerationMode
+import com.example.data.agnes.AgnesImageResult
 import com.example.data.agnes.AgnesKeyValidationResult
 import com.example.data.agnes.AgnesPollResult
 import com.example.data.agnes.AgnesVideoCreateRequest
 import com.example.data.agnes.AgnesVideoModel
+import com.example.data.ai.AudioWaveUtils
+import com.example.data.ai.GeminiKeyValidationResult
+import com.example.data.ai.GeminiStudioService
+import com.example.data.ai.GeminiTtsVoice
+import com.example.data.ai.StudioImageSize
 import com.example.data.local.DurationPlanner
+import com.example.data.local.LOCAL_WORKSPACE_ID
 import com.example.i18n.AppLanguage
 import com.example.i18n.StudioLocaleManager
-import com.example.ui.screens.isValidAuthEmail
-import com.example.ui.screens.mapAuthError
+import com.example.security.AiServiceKeySlot
+import com.example.security.SecureApiKeyManager
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
+import java.util.Base64
 import java.util.concurrent.atomic.AtomicInteger
 
 class ExampleUnitTest {
@@ -110,11 +119,13 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun `agnes api client authenticates, creates video, and polls status over HTTP`() = runBlocking {
+    fun `agnes api client authenticates, creates video, generates image, and polls status over HTTP`() = runBlocking {
         val postCalls = AtomicInteger(0)
         val pollCalls = AtomicInteger(0)
         var capturedAuthHeader = ""
         var capturedBody = ""
+        val samplePngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)
+        val samplePngB64 = Base64.getEncoder().encodeToString(samplePngBytes)
 
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         server.createContext("/v1/videos") { exchange ->
@@ -124,6 +135,27 @@ class ExampleUnitTest {
             val resp = """{"video_id":"vid_test_001","status":"queued"}"""
             exchange.sendResponseHeaders(200, resp.toByteArray().size.toLong())
             exchange.responseBody.use { it.write(resp.toByteArray()) }
+        }
+        server.createContext("/v1/images/generations") { exchange ->
+            val auth = exchange.requestHeaders.getFirst("Authorization").orEmpty()
+            val reqText = exchange.requestBody.bufferedReader().readText()
+            if (auth != "Bearer secret_user_key") {
+                val resp = """{"error":{"message":"Unauthorized"}}"""
+                exchange.sendResponseHeaders(401, resp.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(resp.toByteArray()) }
+                return@createContext
+            }
+            val resp = if (reqText.contains("use_url")) {
+                """{"data":[{"url":"http://127.0.0.1:${server.address.port}/cdn/img.png"}]}"""
+            } else {
+                """{"data":[{"b64_json":"$samplePngB64"}]}"""
+            }
+            exchange.sendResponseHeaders(200, resp.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(resp.toByteArray()) }
+        }
+        server.createContext("/cdn/img.png") { exchange ->
+            exchange.sendResponseHeaders(200, samplePngBytes.size.toLong())
+            exchange.responseBody.use { it.write(samplePngBytes) }
         }
         server.createContext("/agnesapi") { exchange ->
             val auth = exchange.requestHeaders.getFirst("Authorization").orEmpty()
@@ -183,9 +215,103 @@ class ExampleUnitTest {
 
             val poll2 = localClient.pollVideoStatus("secret_user_key", "vid_test_001", AgnesVideoModel.FLASH.id)
             assertTrue(poll2 is AgnesPollResult.Status && poll2.status == "completed" && poll2.url == "https://cdn.agnes-ai.com/vid_test_001.mp4")
+
+            val imgB64 = localClient.generateImage("secret_user_key", "Desert sunset", "16:9", "1K")
+            assertTrue(imgB64 is AgnesImageResult.Success && imgB64.imageBytes.contentEquals(samplePngBytes))
+
+            val imgUrl = localClient.generateImage("secret_user_key", "use_url ocean cliff", "16:9", "1K")
+            assertTrue(imgUrl is AgnesImageResult.Success && imgUrl.imageBytes.contentEquals(samplePngBytes))
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `gemini studio service validates key, enhances prompt, generates image, and wraps TTS PCM to WAV`() = runBlocking {
+        var lastHeaderKey = ""
+        val rawPcm = ByteArray(100) { it.toByte() }
+        val rawPcmB64 = Base64.getEncoder().encodeToString(rawPcm)
+        val fakeImageBytes = byteArrayOf(1, 2, 3, 4, 5)
+        val fakeImageB64 = Base64.getEncoder().encodeToString(fakeImageBytes)
+
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/v1beta/models") { exchange ->
+            val keyHeader = exchange.requestHeaders.getFirst("x-goog-api-key").orEmpty()
+            lastHeaderKey = keyHeader
+            val path = exchange.requestURI.path
+            if (keyHeader != "valid_gemini_key") {
+                val err = """{"error":{"message":"API key not valid"}}"""
+                exchange.sendResponseHeaders(403, err.toByteArray().size.toLong())
+                exchange.responseBody.use { it.write(err.toByteArray()) }
+                return@createContext
+            }
+
+            val resp = when {
+                path == "/v1beta/models" -> """{"models":[{"name":"models/gemini-2.5-flash"}]}"""
+                path.contains("${GeminiStudioService.PRIMARY_TEXT_MODEL}:generateContent") -> {
+                    """{"candidates":[{"content":{"parts":[{"text":"Golden hour aerial tracking shot over misty pine peaks."}]}}]}"""
+                }
+                path.contains("${GeminiStudioService.PRIMARY_IMAGE_MODEL}:generateContent") -> {
+                    """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"image/png","data":"$fakeImageB64"}}]}}]}"""
+                }
+                path.contains("${GeminiStudioService.PRIMARY_TTS_MODEL}:generateContent") -> {
+                    """{"candidates":[{"content":{"parts":[{"inlineData":{"mimeType":"audio/L16;codec=pcm;rate=24000","data":"$rawPcmB64"}}]}}]}"""
+                }
+                else -> """{"error":{"message":"Unknown route $path"}}"""
+            }
+            val code = if (resp.contains("Unknown route")) 404 else 200
+            exchange.sendResponseHeaders(code, resp.toByteArray().size.toLong())
+            exchange.responseBody.use { it.write(resp.toByteArray()) }
+        }
+        server.start()
+
+        try {
+            val gemini = GeminiStudioService(baseUrl = "http://127.0.0.1:${server.address.port}")
+
+            val invalid = gemini.validateApiKey("bad_gemini_key")
+            assertTrue(invalid is GeminiKeyValidationResult.Invalid)
+            assertEquals("bad_gemini_key", lastHeaderKey)
+
+            val valid = gemini.validateApiKey("valid_gemini_key")
+            assertTrue(valid is GeminiKeyValidationResult.Valid)
+            assertEquals("valid_gemini_key", lastHeaderKey)
+
+            val enhanced = gemini.enhancePrompt("valid_gemini_key", "mountain sunrise", "text")
+            assertTrue(enhanced.isSuccess)
+            assertTrue(enhanced.getOrThrow().contains("Golden hour"))
+
+            val imageBytes = gemini.generateReferenceImageBytes(
+                apiKey = "valid_gemini_key",
+                prompt = "Cyberpunk skyline",
+                aspectRatio = "16:9",
+                imageSize = StudioImageSize.SIZE_1K
+            )
+            assertTrue(imageBytes.isSuccess)
+            assertTrue(imageBytes.getOrThrow().contentEquals(fakeImageBytes))
+
+            val tts = gemini.generateTtsAudioBytes("valid_gemini_key", "Welcome to Agnes Studio", GeminiTtsVoice.KORE)
+            assertTrue(tts.isSuccess)
+            val (wavBytes, mime) = tts.getOrThrow()
+            assertEquals("audio/wav", mime)
+            assertEquals(44 + rawPcm.size, wavBytes.size)
+            assertEquals("RIFF", String(wavBytes, 0, 4, Charsets.US_ASCII))
+            assertEquals("WAVE", String(wavBytes, 8, 4, Charsets.US_ASCII))
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun `audio wave utils preserves existing RIFF wav headers and wraps headerless PCM`() {
+        val pcm = byteArrayOf(10, 20, 30, 40)
+        val (wrapped, mime) = AudioWaveUtils.wrapPcm16ToWavIfNeeded(pcm, "audio/L16;codec=pcm;rate=16000;channels=2")
+        assertEquals("audio/wav", mime)
+        assertEquals(48, wrapped.size)
+        assertEquals("RIFF", String(wrapped, 0, 4, Charsets.US_ASCII))
+
+        val (passthrough, passMime) = AudioWaveUtils.wrapPcm16ToWavIfNeeded(wrapped, "audio/wav")
+        assertEquals("audio/wav", passMime)
+        assertEquals(48, passthrough.size)
     }
 
     @Test
@@ -214,18 +340,10 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun `auth email validator and error mapper handle sign-in and sign-up cases`() {
-        assertTrue(isValidAuthEmail("creator@studio.com"))
-        assertTrue(isValidAuthEmail("  user.name+1@gmail.com  "))
-        assertFalse(isValidAuthEmail("not-an-email"))
-        assertFalse(isValidAuthEmail("missing@tld"))
-
-        val opNotAllowed = Exception("This operation is not allowed (OPERATION_NOT_ALLOWED)")
-        val mappedOp = mapAuthError(opNotAllowed, "Email Link")
-        assertTrue(mappedOp.contains("Firebase Console"))
-        assertTrue(mappedOp.contains("Email Link"))
-
-        val expired = Exception("Action code has expired")
-        assertTrue(mapAuthError(expired, "Email Link").contains("expired"))
+    fun `local workspace constant, key slots, and api key hint masking work offline`() {
+        assertEquals("local_studio", LOCAL_WORKSPACE_ID)
+        assertNotEquals(AiServiceKeySlot.AGNES.idSuffix, AiServiceKeySlot.GEMINI.idSuffix)
+        assertEquals("••••", SecureApiKeyManager.maskKeyHint("123456"))
+        assertEquals("agn••••9xyz", SecureApiKeyManager.maskKeyHint("  agnes_key_123456789xyz  "))
     }
 }

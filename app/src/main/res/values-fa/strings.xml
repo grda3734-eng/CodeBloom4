@@ -19,28 +19,9 @@
     <string name="action_share">اشتراک‌گذاری</string>
     <string name="action_preview">پیش‌نمایش</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">ورود به حساب</string>
-    <string name="auth_tab_sign_up">ایجاد حساب</string>
-    <string name="auth_hero_badge">استودیو ویدئویی هوش مصنوعی</string>
-    <string name="auth_welcome_title">خوش آمدید، فیلم‌ساز</string>
-    <string name="auth_signup_title">حساب استودیوی خود را بسازید</string>
-    <string name="auth_welcome_subtitle">برای دسترسی به استوری‌بوردها، پروژه‌های ابری و کلید رمزنگاری‌شده اگنس وارد شوید.</string>
-    <string name="auth_signup_subtitle">یک فضای کار خصوصی برای ساخت صحنه‌های ۴ تا ۱۲ ثانیه‌ای و فیلم‌های طولانی بسازید.</string>
-    <string name="sign_in_google">ورود با حساب گوگل</string>
-    <string name="sign_up_google">ثبت‌نام با حساب گوگل</string>
-    <string name="auth_or_divider">یا ادامه دهید با</string>
-    <string name="auth_display_name_label">نام سازنده یا استودیو</string>
-    <string name="auth_email_label">نشانی ایمیل</string>
-    <string name="auth_email_placeholder">you@studio.com</string>
-    <string name="auth_send_magic_link">ارسال لینک ورود به ایمیل</string>
-    <string name="auth_signup_magic_link">ثبت‌نام با لینک تأیید ایمیل</string>
-    <string name="auth_magic_link_sent">لینک ورود به %1$s ارسال شد. لینک را باز کنید یا نشانی کامل آن را در کادر زیر وارد کنید.</string>
-    <string name="auth_paste_link_label">نشانی کامل لینک ایمیل</string>
-    <string name="auth_complete_link_button">تأیید لینک و ورود به استودیو</string>
-    <string name="auth_provider_notice">ورود با گوگل بلافاصله فعال است. ورود با لینک ایمیل نیازمند فعال‌سازی Email Link در کنسول فایربیس است.</string>
-    <string name="auth_invalid_email">لطفاً یک نشانی ایمیل معتبر وارد کنید.</string>
-    <string name="auth_language_button">زبان</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">استودیو ویدئویی هوش مصنوعی</string>
+    <string name="language_button">زبان</string>
 
     <!-- Language Picker -->
     <string name="language_title">زبان و جهت چیدمان</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">کلید شخصی اگنس</string>
     <string name="api_key_input_label">کلید Bearer</string>
     <string name="api_key_default_model">مدل ویدئویی پیش‌فرض</string>
-    <string name="validate_and_connect">اعتبارسنجی و اتصال</string>
+    <string name="validate_and_connect">اعتبارسنجی و ذخیره کلید</string>
+    <string name="save_key_locally_btn">ذخیره محلی در برنامه (بدون بررسی آنلاین)</string>
     <string name="validating_gateway">در حال اعتبارسنجی با سرور اگنس...</string>
     <string name="enter_studio">ورود به استودیو اگنس</string>
     <string name="explore_local_first">مشاهده استودیو و ویرایشگر محلی</string>
-    <string name="security_notice_title">اعلامیه امنیت کلید</string>
-    <string name="security_notice_body">کلید شخصی شما با Android Keystore رمزنگاری شده و هرگز در متن ساده، Firestore یا گزارش‌ها ذخیره نمی‌شود.</string>
+    <string name="security_notice_title">امنیت و ذخیره‌سازی محلی</string>
+    <string name="security_notice_body">کلید شخصی شما با Android Keystore AES-256-GCM درون خود برنامه رمزنگاری و ذخیره می‌شود و نیازی به بک‌اند یا حساب کاربری ندارد.</string>
     <string name="connected_status">متصل</string>
     <string name="disconnected_status">متصل نیست</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">تنظیمات و عیب‌یابی</string>
     <string name="dark_theme_title">تم سینمایی تیره</string>
     <string name="dark_theme_subtitle">حالت شب ابسیدین یا روشن</string>
-    <string name="diagnostics_title">بررسی زنده API اگنس</string>
+    <string name="diagnostics_title">بررسی زنده سرویس‌های API</string>
     <string name="run_diagnostics_btn">اجرای تست‌های بررسی API</string>
-    <string name="sign_out_btn">خروج از حساب</string>
-    <string name="account_card_title">حساب کاربری متصل</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">برای تولید ویدئو (Flash و Standard) و تولید تصویر Agnes 2.5 استفاده می‌شود.</string>
+    <string name="gemini_key_card_title">کلید API گوگل جمنای</string>
+    <string name="gemini_key_input_label">کلید API جمنای</string>
+    <string name="gemini_key_services_desc">برای تولید صدا (TTS)، استودیو تصویر جمنای، استوری‌بورد، بهبود پرامپت و دستیار کارگردان لازم است.</string>
+    <string name="validate_and_save_gemini">اعتبارسنجی و ذخیره کلید جمنای</string>
+    <string name="validating_gemini">در حال بررسی با سرور جمنای...</string>
+    <string name="configure_key_btn">تنظیم کلید</string>
+    <string name="agnes_key_missing_banner">برای تولید ویدئو و تصویر اگنس، وارد کردن کلید API اگنس ضروری است.</string>
+    <string name="gemini_key_missing_banner">برای تولید صدا (TTS)، تولید تصویر جمنای، استوری‌بورد و دستیار کارگردان به کلید Google Gemini نیاز است.</string>
+    <string name="image_engine_label">موتور تولید تصویر</string>
+    <string name="tts_voice_label">صدای گوینده</string>
+    <string name="tts_requires_gemini_note">نیازمند کلید Google Gemini است (سرویس اگنس اندپوینت تولید صدای مستقل ندارد).</string>
 </resources>

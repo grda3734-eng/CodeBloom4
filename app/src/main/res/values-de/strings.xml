@@ -19,28 +19,9 @@
     <string name="action_share">Teilen</string>
     <string name="action_preview">Vorschau</string>
 
-    <!-- Auth Screen -->
-    <string name="auth_tab_sign_in">Anmelden</string>
-    <string name="auth_tab_sign_up">Konto erstellen</string>
-    <string name="auth_hero_badge">KI-VIDEOSTUDIO</string>
-    <string name="auth_welcome_title">Willkommen zurück</string>
-    <string name="auth_signup_title">Studio-Konto erstellen</string>
-    <string name="auth_welcome_subtitle">Melden Sie sich an, um auf Storyboards, Cloud-Projekte und verschlüsselte API-Schlüssel zuzugreifen.</string>
-    <string name="auth_signup_subtitle">Erstellen Sie Ihren privaten Bereich für 4–12s-Szenen und autonome Langfilme.</string>
-    <string name="sign_in_google">Mit Google fortfahren</string>
-    <string name="sign_up_google">Mit Google registrieren</string>
-    <string name="auth_or_divider">ODER WEITER MIT</string>
-    <string name="auth_display_name_label">Creator- oder Studio-Name</string>
-    <string name="auth_email_label">E-Mail-Adresse</string>
-    <string name="auth_email_placeholder">du@studio.com</string>
-    <string name="auth_send_magic_link">Anmelde-Link per E-Mail senden</string>
-    <string name="auth_signup_magic_link">Konto per E-Mail-Link erstellen</string>
-    <string name="auth_magic_link_sent">Bestätigungslink an %1$s gesendet. Öffnen Sie ihn oder fügen Sie die URL unten ein.</string>
-    <string name="auth_paste_link_label">E-Mail-Link-URL einfügen</string>
-    <string name="auth_complete_link_button">Link prüfen &amp; Studio öffnen</string>
-    <string name="auth_provider_notice">Google funktioniert sofort. E-Mail-Link muss in der Firebase Console aktiviert sein.</string>
-    <string name="auth_invalid_email">Bitte gültige E-Mail-Adresse eingeben.</string>
-    <string name="auth_language_button">Sprache</string>
+    <!-- Header & Language -->
+    <string name="studio_hero_badge">KI-VIDEOSTUDIO</string>
+    <string name="language_button">Sprache</string>
 
     <!-- Language Picker -->
     <string name="language_title">Sprache &amp; Layout</string>
@@ -55,12 +36,13 @@
     <string name="api_key_card_title">Persönlicher Agnes API-Schlüssel</string>
     <string name="api_key_input_label">Authorization Bearer Key</string>
     <string name="api_key_default_model">Standard-Videomodell</string>
-    <string name="validate_and_connect">Prüfen &amp; verbinden</string>
+    <string name="validate_and_connect">Prüfen &amp; speichern</string>
+    <string name="save_key_locally_btn">Lokal speichern (ohne Prüfung)</string>
     <string name="validating_gateway">Verbindung mit apihub.agnes-ai.com wird geprüft...</string>
     <string name="enter_studio">Agnes Studio öffnen</string>
     <string name="explore_local_first">Studio &amp; lokalen Editor erkunden</string>
-    <string name="security_notice_title">Sicherheitshinweis</string>
-    <string name="security_notice_body">Ihr Schlüssel wird über Android Keystore verschlüsselt und niemals im Klartext gespeichert.</string>
+    <string name="security_notice_title">Lokale Gerätesicherheit</string>
+    <string name="security_notice_body">Ihr Schlüssel wird über Android Keystore AES-256-GCM verschlüsselt in der App gespeichert; alle Projekte bleiben lokal auf dem Gerät.</string>
     <string name="connected_status">Verbunden</string>
     <string name="disconnected_status">Nicht verbunden</string>
 
@@ -146,8 +128,20 @@
     <string name="settings_title">Einstellungen &amp; Diagnose</string>
     <string name="dark_theme_title">Dunkles Kino-Design</string>
     <string name="dark_theme_subtitle">Obsidian-Dunkel vs. Hell</string>
-    <string name="diagnostics_title">Live Agnes API-Diagnose</string>
+    <string name="diagnostics_title">Live-API-Diagnose</string>
     <string name="run_diagnostics_btn">API-Prüfung ausführen</string>
-    <string name="sign_out_btn">Abmelden</string>
-    <string name="account_card_title">Verbundenes Konto</string>
+
+    <!-- Multi-Service AI Key Strings -->
+    <string name="agnes_key_services_desc">Steuert Videogenerierung (Flash &amp; Standard) und Agnes 2.5 Bilderstellung.</string>
+    <string name="gemini_key_card_title">Google Gemini API-Schlüssel</string>
+    <string name="gemini_key_input_label">Gemini API-Schlüssel</string>
+    <string name="gemini_key_services_desc">Steuert Voiceover (TTS), Gemini Bildstudio, Storyboards, Prompt-Optimierung &amp; Regie-KI.</string>
+    <string name="validate_and_save_gemini">Gemini-Schlüssel prüfen &amp; speichern</string>
+    <string name="validating_gemini">Prüfung über generativelanguage.googleapis.com...</string>
+    <string name="configure_key_btn">Schlüssel einrichten</string>
+    <string name="agnes_key_missing_banner">Für Videogenerierung und Agnes-Bilder ist ein Agnes API-Schlüssel erforderlich.</string>
+    <string name="gemini_key_missing_banner">Für Voiceover (TTS), Gemini-Bilder, Storyboards &amp; Regie-KI ist ein Google Gemini API-Schlüssel erforderlich.</string>
+    <string name="image_engine_label">Bildgenerierungs-Engine</string>
+    <string name="tts_voice_label">Sprecherstimme</string>
+    <string name="tts_requires_gemini_note">Erfordert einen Google Gemini API-Schlüssel (Agnes AI bietet keinen Audio-TTS-Endpunkt).</string>
 </resources>
