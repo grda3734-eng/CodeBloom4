@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">أغنس ستوديو</string>
+    <string name="studio_tagline">استوديو السينما وإنتاج الفيديو الطويل بالذكاء الاصطناعي</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">الاستوديو</string>
+    <string name="nav_create">إنشاء</string>
+    <string name="nav_long_video">المخرج</string>
+    <string name="nav_vault">الوسائط</string>
+    <string name="nav_projects">المشاريع</string>
+    <string name="nav_gallery">المعرض</string>
+    <string name="nav_history">السجل</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="action_back">رجوع</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_save">حفظ</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_share">مشاركة</string>
+    <string name="action_preview">معاينة</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tab_sign_in">تسجيل الدخول</string>
+    <string name="auth_tab_sign_up">إنشاء حساب</string>
+    <string name="auth_hero_badge">استوديو الفيديو الذكي</string>
+    <string name="auth_welcome_title">مرحباً بعودتك</string>
+    <string name="auth_signup_title">أنشئ حساب الاستوديو الخاص بك</string>
+    <string name="auth_welcome_subtitle">سجّل الدخول للوصول إلى لوحات القصة والمشاريع السحابية ومفتاح Agnes المشفّر.</string>
+    <string name="auth_signup_subtitle">سجّل مساحة عمل خاصة لإخراج مشاهد من ٤ إلى ١٢ ثانية أو أفلام طويلة متصلة.</string>
+    <string name="sign_in_google">المتابعة عبر Google</string>
+    <string name="sign_up_google">التسجيل عبر Google</string>
+    <string name="auth_or_divider">أو تابع باستخدام</string>
+    <string name="auth_display_name_label">اسم المبدع أو الاستوديو</string>
+    <string name="auth_email_label">البريد الإلكتروني</string>
+    <string name="auth_email_placeholder">you@studio.com</string>
+    <string name="auth_send_magic_link">إرسال رابط تسجيل الدخول</string>
+    <string name="auth_signup_magic_link">إنشاء حساب برابط البريد</string>
+    <string name="auth_magic_link_sent">تم إرسال رابط التحقق إلى %1$s. افتح الرابط أو الصق عنوان URL الكامل أدناه.</string>
+    <string name="auth_paste_link_label">الصق رابط البريد الإلكتروني هنا</string>
+    <string name="auth_complete_link_button">تأكيد الرابط ودخول الاستوديو</string>
+    <string name="auth_provider_notice">يعمل تسجيل الدخول عبر Google فوراً. يتطلب رابط البريد التفعيل في وحدة تحكم Firebase.</string>
+    <string name="auth_invalid_email">يرجى إدخال بريد إلكتروني صحيح.</string>
+    <string name="auth_language_button">اللغة</string>
+
+    <!-- Language Picker -->
+    <string name="language_title">اللغة واتجاه التخطيط</string>
+    <string name="language_subtitle">يضبط النصوص واتجاه العرض RTL / LTR تلقائياً</string>
+    <string name="language_system_auto">لغة النظام الافتراضية (تلقائي)</string>
+    <string name="layout_badge_rtl">RTL</string>
+    <string name="layout_badge_ltr">LTR</string>
+
+    <!-- API Key Setup -->
+    <string name="api_setup_title">الاتصال بذكاء Agnes</string>
+    <string name="api_setup_subtitle">أدخل مفتاح Agnes API الشخصي مرة واحدة. يُشفّر محلياً عبر Android Keystore AES-256-GCM.</string>
+    <string name="api_key_card_title">مفتاح Agnes الشخصي</string>
+    <string name="api_key_input_label">مفتاح Bearer</string>
+    <string name="api_key_default_model">نموذج الفيديو الافتراضي</string>
+    <string name="validate_and_connect">تحقق واتصل</string>
+    <string name="validating_gateway">جاري التحقق من الخادم...</string>
+    <string name="enter_studio">دخول إلى الاستوديو</string>
+    <string name="explore_local_first">استكشاف المحرر المحلي أولاً</string>
+    <string name="security_notice_title">ملاحظة الأمان</string>
+    <string name="security_notice_body">يُشفّر مفتاحك في Android Keystore ولا يُحفظ أبداً كنص عادي في Firestore أو السجلات.</string>
+    <string name="connected_status">متصل</string>
+    <string name="disconnected_status">غير متصل</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_hero_title">جناح أغنس السينمائي</string>
+    <string name="home_hero_desc">أنشئ مشاهد من ٤ إلى ١٢ ثانية أو أنتج أفلاماً طويلة تصل إلى ٥ دقائق بتسلسل بصري.</string>
+    <string name="home_new_long_video">فيديو طويل جديد</string>
+    <string name="home_quick_clip">مقطع سريع</string>
+    <string name="home_workflows_title">مسارات الإنشاء</string>
+    <string name="home_workflows_subtitle">أوضاع Agnes 2.5 Flash و Standard الرسمية</string>
+    <string name="home_pipeline_title">خط الإنتاج</string>
+    <string name="home_all_projects">كل المشاريع</string>
+    <string name="home_empty_project_title">أطلق أول فيلم طويل لك</string>
+    <string name="home_empty_project_desc">تخطيط تلقائي للمشاهد عبر Gemini وربط الإطارات النهائية والمونتاج عبر Media3.</string>
+    <string name="home_recent_renders">أحدث الإنتاجات</string>
+    <string name="home_view_all">عرض الكل</string>
+
+    <!-- Modes & Studio Generation -->
+    <string name="mode_text">نص إلى فيديو</string>
+    <string name="mode_img2video">صورة إلى فيديو</string>
+    <string name="mode_keyframe">الإطار الأول والأخير</string>
+    <string name="mode_reference">مرجع متعدد الوسائط</string>
+    <string name="mode_media_art">الوسائط وفن الذكاء</string>
+    <string name="sub_prompt_camera">الوصف والكاميرا</string>
+    <string name="sub_animate_first">تحريك الإطار الأول</string>
+    <string name="sub_first_last">الإطار الأول والأخير</string>
+    <string name="sub_multimodal">صور وصوت وفيديو</string>
+    <string name="sub_vault_ai">المخزن والصور والصوت</string>
+    <string name="select_model_title">اختر نموذج Agnes</string>
+    <string name="director_prompt_title">وصف المخرج</string>
+    <string name="gemini_enhance">تحسين بـ Gemini</string>
+    <string name="enhancing">جاري التحسين...</string>
+    <string name="prompt_hint">صف المشهد والحركة والكاميرا والإضاءة</string>
+    <string name="gen_params_title">إعدادات التوليد</string>
+    <string name="param_duration">المدة (ثواني)</string>
+    <string name="param_resolution">الدقة</string>
+    <string name="param_aspect_ratio">نسبة العرض</string>
+    <string name="param_seed">البذرة (اختياري)</string>
+    <string name="generate_video">توليد الفيديو</string>
+    <string name="generating_agnes">جاري التوليد عبر Agnes...</string>
+
+    <!-- Long Video & Storyboard -->
+    <string name="long_video_title">استوديو إخراج الفيديو الطويل</string>
+    <string name="long_video_subtitle">تقسيم قصص ١٥–٣٠٠ ثانية إلى مشاهد متسلسلة</string>
+    <string name="director_ai_button">مساعد المخرج</string>
+    <string name="blueprint_title">مخطط الإنتاج</string>
+    <string name="project_title_label">عنوان المشروع</string>
+    <string name="story_concept_label">فكرة القصة والسرد البصري</string>
+    <string name="target_duration_label">المدة المستهدفة للفيلم</string>
+    <string name="continuity_bible_title">دليل الاستمرارية البصرية</string>
+    <string name="continuity_bible_desc">يُطبّق تلقائياً عبر جميع المشاهد المتسلسلة.</string>
+    <string name="generate_storyboard_btn">إنشاء لوحة القصة بـ Gemini (%1$d مشاهد)</string>
+    <string name="start_production">بدء الإنتاج التلقائي</string>
+    <string name="save_draft_btn">حفظ كمسودة</string>
+    <string name="storyboard_btn">لوحة القصة</string>
+    <string name="timeline_btn">الخط الزمني</string>
+    <string name="pause_btn">إيقاف مؤقت</string>
+    <string name="resume_btn">استئناف</string>
+    <string name="run_all_btn">تشغيل الكل</string>
+
+    <!-- Media Vault -->
+    <string name="vault_title">مخزن الوسائط ومولدات الذكاء</string>
+    <string name="vault_subtitle">استيراد وسائط أو توليد صور 1K/2K/4K أو تعليق صوتي</string>
+    <string name="import_media_title">استيراد وسائط الجهاز</string>
+    <string name="nano_banana_title">استوديو صور Nano Banana</string>
+    <string name="generate_ref_image">توليد صورة مرجعية</string>
+    <string name="tts_title">مولد التعليق الصوتي Gemini</string>
+    <string name="generate_voiceover">توليد تعليق صوتي</string>
+    <string name="saved_media_title">الوسائط المحفوظة (%1$d)</string>
+
+    <!-- Timeline & Library -->
+    <string name="timeline_title">الخط الزمني وتصدير Media3</string>
+    <string name="audio_tracks_title">المسارات الصوتية</string>
+    <string name="add_music">إضافة موسيقى</string>
+    <string name="add_voiceover">إضافة تعليق صوتي</string>
+    <string name="export_mp4">تصدير MP4</string>
+    <string name="save_gallery">حفظ في المعرض</string>
+    <string name="projects_title">مشاريع الاستوديو</string>
+    <string name="gallery_title">معرض الفيديوهات</string>
+    <string name="history_title">سجل التوليد</string>
+
+    <!-- Settings -->
+    <string name="settings_title">الإعدادات والتشخيص</string>
+    <string name="dark_theme_title">الوضع السينمائي الداكن</string>
+    <string name="dark_theme_subtitle">الوضع الليلي مقابل الفاتح</string>
+    <string name="diagnostics_title">تشخيص Agnes API المباشر</string>
+    <string name="run_diagnostics_btn">تشغيل اختبارات API</string>
+    <string name="sign_out_btn">تسجيل الخروج</string>
+    <string name="account_card_title">الحساب المتصل</string>
+</resources>

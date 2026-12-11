@@ -1,6 +1,7 @@
 package com.example
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -47,14 +48,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -72,6 +74,8 @@ import com.example.data.agnes.AgnesGenerationMode
 import com.example.data.ai.GeminiStudioService
 import com.example.data.firebase.StudioFirestoreRepository
 import com.example.data.local.StudioLocalDatabase
+import com.example.i18n.AppLanguage
+import com.example.i18n.StudioLocaleManager
 import com.example.media.MediaAssetManager
 import com.example.media.MediaKind
 import com.example.media.VideoTimelineEngine
@@ -89,6 +93,7 @@ import com.example.ui.screens.SingleGenerationScreen
 import com.example.ui.screens.StoryboardEditorScreen
 import com.example.ui.screens.TimelineEditorScreen
 import com.example.ui.screens.VideoGalleryScreen
+import com.example.ui.screens.mapAuthError
 import com.example.ui.screens.signOutUser
 import com.example.ui.theme.AgnesStudioTheme
 import com.example.ui.viewmodel.StudioViewModel
@@ -97,13 +102,18 @@ import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.auth
+import com.google.firebase.auth.userProfileChangeRequest
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.Serializable
 
 private val Context.studioSettingsStore by preferencesDataStore(name = "agnes_ui_prefs")
 private val PREF_DARK_THEME = booleanPreferencesKey("dark_theme")
-private val PREF_PERSIAN_RTL = booleanPreferencesKey("persian_rtl")
+private val PREF_APP_LANGUAGE = stringPreferencesKey("app_language")
+private val PREF_PENDING_EMAIL_LINK = stringPreferencesKey("pending_email_link")
+private val PREF_PENDING_DISPLAY_NAME = stringPreferencesKey("pending_display_name")
 
 @Serializable object HomeRoute
 @Serializable data class SingleCreateRoute(val initialModeName: String = AgnesGenerationMode.TEXT.name)
@@ -124,25 +134,52 @@ private data class StudioNavTab(
 )
 
 class MainActivity : ComponentActivity() {
+    private val incomingEmailLinkFlow = MutableStateFlow<String?>(null)
+
+    private fun extractEmailLinkIfValid(incomingIntent: Intent?) {
+        val rawLink = incomingIntent?.data?.toString() ?: return
+        if (runCatching { Firebase.auth.isSignInWithEmailLink(rawLink) }.getOrDefault(false)) {
+            incomingEmailLinkFlow.value = rawLink
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractEmailLinkIfValid(intent)
+    }
+
     @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Must initialize App Check before any Firebase.ai calls
         configureAppCheck(this, intent)
+        extractEmailLinkIfValid(intent)
         enableEdgeToEdge()
 
         setContent {
-            val context = LocalContext.current
+            val activityContext = this@MainActivity
             val scope = rememberCoroutineScope()
             val windowSizeClass = calculateWindowSizeClass(this)
 
-            val isDarkTheme by remember(context) {
-                context.studioSettingsStore.data.map { it[PREF_DARK_THEME] ?: true }
+            val isDarkTheme by remember(activityContext) {
+                activityContext.studioSettingsStore.data.map { it[PREF_DARK_THEME] ?: true }
             }.collectAsStateWithLifecycle(initialValue = true)
 
-            val isPersianRtl by remember(context) {
-                context.studioSettingsStore.data.map { it[PREF_PERSIAN_RTL] ?: false }
-            }.collectAsStateWithLifecycle(initialValue = false)
+            val appLanguageTag by remember(activityContext) {
+                activityContext.studioSettingsStore.data.map { it[PREF_APP_LANGUAGE] ?: AppLanguage.SYSTEM.tag }
+            }.collectAsStateWithLifecycle(initialValue = AppLanguage.SYSTEM.tag)
+
+            val pendingEmail by remember(activityContext) {
+                activityContext.studioSettingsStore.data.map { it[PREF_PENDING_EMAIL_LINK].orEmpty() }
+            }.collectAsStateWithLifecycle(initialValue = "")
+
+            val pendingDisplayName by remember(activityContext) {
+                activityContext.studioSettingsStore.data.map { it[PREF_PENDING_DISPLAY_NAME].orEmpty() }
+            }.collectAsStateWithLifecycle(initialValue = "")
+
+            val incomingEmailLink by incomingEmailLinkFlow.collectAsStateWithLifecycle()
+            var emailLinkAutoError by remember { mutableStateOf<String?>(null) }
 
             var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
             DisposableEffect(Unit) {
@@ -153,35 +190,106 @@ class MainActivity : ComponentActivity() {
                 onDispose { Firebase.auth.removeAuthStateListener(listener) }
             }
 
-            val layoutDir = if (isPersianRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            // Complete deep-link Email Magic Link automatically if pendingEmail matches
+            LaunchedEffect(incomingEmailLink, pendingEmail, pendingDisplayName) {
+                val link = incomingEmailLink
+                if (!link.isNullOrBlank() && pendingEmail.isNotBlank()) {
+                    try {
+                        val result = Firebase.auth.signInWithEmailLink(pendingEmail, link).await()
+                        val cleanName = pendingDisplayName.trim()
+                        if (cleanName.isNotBlank()) {
+                            runCatching {
+                                result.user?.updateProfile(userProfileChangeRequest { this.displayName = cleanName })?.await()
+                                result.user?.reload()?.await()
+                            }
+                        }
+                        activityContext.studioSettingsStore.edit {
+                            it.remove(PREF_PENDING_EMAIL_LINK)
+                            it.remove(PREF_PENDING_DISPLAY_NAME)
+                        }
+                        emailLinkAutoError = null
+                        incomingEmailLinkFlow.value = null
+                        currentUser = Firebase.auth.currentUser
+                    } catch (e: Exception) {
+                        emailLinkAutoError = mapAuthError(e, "Email Link")
+                    }
+                }
+            }
 
-            CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
+            val selectedLanguage = remember(appLanguageTag) { AppLanguage.fromTag(appLanguageTag) }
+            val (localizedContext, localizedConfig) = remember(activityContext, selectedLanguage) {
+                StudioLocaleManager.createLocalizedContextWrapper(activityContext, selectedLanguage)
+            }
+            val layoutDir = remember(selectedLanguage) {
+                StudioLocaleManager.layoutDirectionFor(selectedLanguage)
+            }
+
+            val onSelectLanguage: (AppLanguage) -> Unit = { lang ->
+                StudioLocaleManager.syncPlatformPerAppLocale(activityContext, lang)
+                scope.launch {
+                    activityContext.studioSettingsStore.edit { it[PREF_APP_LANGUAGE] = lang.tag }
+                }
+            }
+
+            CompositionLocalProvider(
+                LocalContext provides localizedContext,
+                LocalConfiguration provides localizedConfig,
+                LocalLayoutDirection provides layoutDir
+            ) {
                 AgnesStudioTheme(darkTheme = isDarkTheme) {
                     val user = currentUser
                     if (user == null) {
                         AuthScreen(
+                            selectedLanguage = selectedLanguage,
+                            pendingEmailFromStore = pendingEmail,
+                            incomingDeepLink = incomingEmailLink,
+                            externalAuthError = emailLinkAutoError,
+                            onSelectLanguage = onSelectLanguage,
+                            onSavePendingEmail = { email, name ->
+                                scope.launch {
+                                    activityContext.studioSettingsStore.edit {
+                                        it[PREF_PENDING_EMAIL_LINK] = email
+                                        if (name.isNotBlank()) {
+                                            it[PREF_PENDING_DISPLAY_NAME] = name
+                                        } else {
+                                            it.remove(PREF_PENDING_DISPLAY_NAME)
+                                        }
+                                    }
+                                }
+                            },
+                            onClearPendingEmail = {
+                                incomingEmailLinkFlow.value = null
+                                emailLinkAutoError = null
+                                scope.launch {
+                                    activityContext.studioSettingsStore.edit {
+                                        it.remove(PREF_PENDING_EMAIL_LINK)
+                                        it.remove(PREF_PENDING_DISPLAY_NAME)
+                                    }
+                                }
+                            },
                             onAuthSuccess = {
                                 currentUser = Firebase.auth.currentUser
                             }
                         )
                     } else {
+                        val providers = user.providerData
+                            .map { it.providerId }
+                            .filter { it != "firebase" }
                         key(user.uid) {
                             AuthenticatedStudioShell(
                                 uid = user.uid,
+                                userDisplayName = user.displayName,
                                 userEmail = user.email,
+                                userProviders = providers,
                                 windowWidthSizeClass = windowSizeClass.widthSizeClass,
                                 isDarkTheme = isDarkTheme,
-                                isPersianRtl = isPersianRtl,
+                                selectedLanguage = selectedLanguage,
                                 onToggleDarkTheme = { enabled ->
                                     scope.launch {
-                                        context.studioSettingsStore.edit { it[PREF_DARK_THEME] = enabled }
+                                        activityContext.studioSettingsStore.edit { it[PREF_DARK_THEME] = enabled }
                                     }
                                 },
-                                onTogglePersianRtl = { enabled ->
-                                    scope.launch {
-                                        context.studioSettingsStore.edit { it[PREF_PERSIAN_RTL] = enabled }
-                                    }
-                                }
+                                onSelectLanguage = onSelectLanguage
                             )
                         }
                     }
@@ -195,12 +303,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun AuthenticatedStudioShell(
     uid: String,
+    userDisplayName: String?,
     userEmail: String?,
+    userProviders: List<String>,
     windowWidthSizeClass: WindowWidthSizeClass,
     isDarkTheme: Boolean,
-    isPersianRtl: Boolean,
+    selectedLanguage: AppLanguage,
     onToggleDarkTheme: (Boolean) -> Unit,
-    onTogglePersianRtl: (Boolean) -> Unit
+    onSelectLanguage: (AppLanguage) -> Unit
 ) {
     val context = LocalContext.current
     val appContext = context.applicationContext
@@ -304,7 +414,7 @@ private fun AuthenticatedStudioShell(
                     title = { Text(stringResource(R.string.app_name)) },
                     navigationIcon = {
                         IconButton(onClick = { navController.popBackStack() }) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -501,14 +611,16 @@ private fun AuthenticatedStudioShell(
 
                     composable<SettingsRoute> {
                         SettingsAndDiagnosticsScreen(
+                            userDisplayName = userDisplayName,
                             userEmail = userEmail,
+                            userProviders = userProviders,
                             keyState = keyState,
                             isDarkTheme = isDarkTheme,
-                            isPersianRtl = isPersianRtl,
+                            selectedLanguage = selectedLanguage,
                             diagnostics = diagnostics,
                             isRunningDiagnostics = isRunningDiagnostics,
                             onToggleDarkTheme = onToggleDarkTheme,
-                            onTogglePersianRtl = onTogglePersianRtl,
+                            onSelectLanguage = onSelectLanguage,
                             onValidateAndSaveKey = { keyStr, model -> viewModel.validateAndSaveApiKey(keyStr, model) },
                             onDeleteKey = { viewModel.disconnectAndDeleteKey() },
                             onRunDiagnostics = { includeLive -> viewModel.runApiDiagnostics(includeLive) },

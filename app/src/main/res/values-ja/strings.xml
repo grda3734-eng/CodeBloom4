@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">Agnes Studio</string>
+    <string name="studio_tagline">AI シネマ＆長編動画自動制作スイート</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">スタジオ</string>
+    <string name="nav_create">生成</string>
+    <string name="nav_long_video">監督</string>
+    <string name="nav_vault">メディア</string>
+    <string name="nav_projects">プロジェクト</string>
+    <string name="nav_gallery">ギャラリー</string>
+    <string name="nav_history">履歴</string>
+    <string name="nav_settings">設定</string>
+    <string name="action_back">戻る</string>
+    <string name="action_cancel">キャンセル</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">削除</string>
+    <string name="action_close">閉じる</string>
+    <string name="action_share">共有</string>
+    <string name="action_preview">プレビュー</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tab_sign_in">サインイン</string>
+    <string name="auth_tab_sign_up">アカウント作成</string>
+    <string name="auth_hero_badge">AI ビデオスタジオ</string>
+    <string name="auth_welcome_title">おかえりなさい</string>
+    <string name="auth_signup_title">スタジオアカウントを作成</string>
+    <string name="auth_welcome_subtitle">絵コンテ、クラウドプロジェクト、暗号化された Agnes API 環境にアクセスします。</string>
+    <string name="auth_signup_subtitle">4〜12秒のシーンや連続長編 AI 映画を制作する専用ワークスペースを作成します。</string>
+    <string name="sign_in_google">Google で続行</string>
+    <string name="sign_up_google">Google で登録</string>
+    <string name="auth_or_divider">または他の方法で続行</string>
+    <string name="auth_display_name_label">クリエイター名 / スタジオ名</string>
+    <string name="auth_email_label">メールアドレス</string>
+    <string name="auth_email_placeholder">you@studio.com</string>
+    <string name="auth_send_magic_link">メールログインリンクを送信</string>
+    <string name="auth_signup_magic_link">メールリンクでアカウント登録</string>
+    <string name="auth_magic_link_sent">%1$s に確認リンクを送信しました。リンクを開くか、以下に URL を貼り付けてください。</string>
+    <string name="auth_paste_link_label">確認リンク URL を貼り付け</string>
+    <string name="auth_complete_link_button">リンクを確認してスタジオへ</string>
+    <string name="auth_provider_notice">Google サインインは即座に利用可能です。メールリンクは Firebase Console での有効化が必要です。</string>
+    <string name="auth_invalid_email">有効なメールアドレスを入力してください。</string>
+    <string name="auth_language_button">言語</string>
+
+    <!-- Language Picker -->
+    <string name="language_title">言語とレイアウト</string>
+    <string name="language_subtitle">表示言語と RTL / LTR レイアウト方向を自動調整します</string>
+    <string name="language_system_auto">システムデフォルト（自動）</string>
+    <string name="layout_badge_rtl">RTL</string>
+    <string name="layout_badge_ltr">LTR</string>
+
+    <!-- API Key Setup -->
+    <string name="api_setup_title">Agnes AI に接続</string>
+    <string name="api_setup_subtitle">個人の Agnes API キーを一度入力すると、Android Keystore AES-256-GCM で暗号化保存されます。</string>
+    <string name="api_key_card_title">個人用 Agnes API キー</string>
+    <string name="api_key_input_label">Authorization Bearer キー</string>
+    <string name="api_key_default_model">デフォルト動画モデル</string>
+    <string name="validate_and_connect">検証して接続</string>
+    <string name="validating_gateway">apihub.agnes-ai.com で認証中...</string>
+    <string name="enter_studio">Agnes Studio を開く</string>
+    <string name="explore_local_first">ローカル編集ツールを試す</string>
+    <string name="security_notice_title">セキュリティに関するお知らせ</string>
+    <string name="security_notice_body">API キーは Android Keystore で暗号化され、平文や Firestore に保存されません。</string>
+    <string name="connected_status">接続済み</string>
+    <string name="disconnected_status">未接続</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_hero_title">Agnes AI シネマスイート</string>
+    <string name="home_hero_desc">4〜12秒クリップの生成や、フレーム連続性を保った最大5分の長編制作を行います。</string>
+    <string name="home_new_long_video">新規長編動画</string>
+    <string name="home_quick_clip">クイック生成</string>
+    <string name="home_workflows_title">制作ワークフロー</string>
+    <string name="home_workflows_subtitle">公式 Agnes 2.5 Flash &amp; Standard モード</string>
+    <string name="home_pipeline_title">制作パイプライン</string>
+    <string name="home_all_projects">すべてのプロジェクト</string>
+    <string name="home_empty_project_title">最初の長編動画を制作</string>
+    <string name="home_empty_project_desc">Gemini で絵コンテを作成し、最終フレームを自動連結して Media3 で書き出します。</string>
+    <string name="home_recent_renders">最近の生成</string>
+    <string name="home_view_all">すべて見る</string>
+
+    <!-- Modes & Studio Generation -->
+    <string name="mode_text">テキストから動画</string>
+    <string name="mode_img2video">画像から動画</string>
+    <string name="mode_keyframe">最初と最後のフレーム</string>
+    <string name="mode_reference">マルチモーダル参照</string>
+    <string name="mode_media_art">メディア＆AI画像</string>
+    <string name="sub_prompt_camera">プロンプト＆カメラ</string>
+    <string name="sub_animate_first">開始フレームを動かす</string>
+    <string name="sub_first_last">開始・終了フレーム</string>
+    <string name="sub_multimodal">画像・音声・動画</string>
+    <string name="sub_vault_ai">保管庫・Nano Banana・TTS</string>
+    <string name="select_model_title">Agnes モデル選択</string>
+    <string name="director_prompt_title">ディレクタープロンプト</string>
+    <string name="gemini_enhance">Gemini で強化</string>
+    <string name="enhancing">強化中...</string>
+    <string name="prompt_hint">被写体、動き、カメラ、照明を詳しく記述</string>
+    <string name="gen_params_title">生成パラメータ</string>
+    <string name="param_duration">長さ（秒）</string>
+    <string name="param_resolution">解像度</string>
+    <string name="param_aspect_ratio">アスペクト比</string>
+    <string name="param_seed">シード値（任意）</string>
+    <string name="generate_video">動画を生成</string>
+    <string name="generating_agnes">Agnes で生成中...</string>
+
+    <!-- Long Video & Storyboard -->
+    <string name="long_video_title">長編動画ディレクタースタジオ</string>
+    <string name="long_video_subtitle">15秒〜300秒の物語を連続する 4〜12秒ジョブに自動分割</string>
+    <string name="director_ai_button">AI 監督</string>
+    <string name="blueprint_title">制作ブループリント</string>
+    <string name="project_title_label">プロジェクト名</string>
+    <string name="story_concept_label">ストーリー概要と映像構成</string>
+    <string name="target_duration_label">目標時間</string>
+    <string name="continuity_bible_title">映像一貫性バイブル</string>
+    <string name="continuity_bible_desc">すべての連結シーンで一貫した設定を保持します。</string>
+    <string name="generate_storyboard_btn">Gemini 絵コンテ生成（%1$d シーン）</string>
+    <string name="start_production">自動制作を開始</string>
+    <string name="save_draft_btn">下書きとして保存</string>
+    <string name="storyboard_btn">絵コンテ</string>
+    <string name="timeline_btn">タイムライン</string>
+    <string name="pause_btn">一時停止</string>
+    <string name="resume_btn">再開</string>
+    <string name="run_all_btn">すべて実行</string>
+
+    <!-- Media Vault -->
+    <string name="vault_title">メディア保管庫＆AI生成</string>
+    <string name="vault_subtitle">端末メディア取込、1K/2K/4K画像生成、Gemini ナレーション作成</string>
+    <string name="import_media_title">端末メディアを読み込む</string>
+    <string name="nano_banana_title">Gemini Nano Banana 画像スタジオ</string>
+    <string name="generate_ref_image">参照画像を生成</string>
+    <string name="tts_title">Gemini TTS ナレーション生成</string>
+    <string name="generate_voiceover">音声ナレーションを生成</string>
+    <string name="saved_media_title">保存済みメディア（%1$d）</string>
+
+    <!-- Timeline & Library -->
+    <string name="timeline_title">Media3 タイムライン＆書き出し</string>
+    <string name="audio_tracks_title">オーディオトラック</string>
+    <string name="add_music">BGM を追加</string>
+    <string name="add_voiceover">音声を追加</string>
+    <string name="export_mp4">MP4 書き出し</string>
+    <string name="save_gallery">ギャラリーに保存</string>
+    <string name="projects_title">スタジオプロジェクト</string>
+    <string name="gallery_title">生成動画ギャラリー</string>
+    <string name="history_title">生成履歴</string>
+
+    <!-- Settings -->
+    <string name="settings_title">設定＆API 診断</string>
+    <string name="dark_theme_title">ダークシネマテーマ</string>
+    <string name="dark_theme_subtitle">オブシディアンダーク / ライト</string>
+    <string name="diagnostics_title">Agnes API ライブ診断</string>
+    <string name="run_diagnostics_btn">API 検証を実行</string>
+    <string name="sign_out_btn">サインアウト</string>
+    <string name="account_card_title">接続済みアカウント</string>
+</resources>

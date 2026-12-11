@@ -278,3 +278,124 @@ fun SectionHeader(
         trailing?.invoke()
     }
 }
+
+@kotlin.OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun LanguagePickerSheet(
+    selectedLanguage: com.example.i18n.AppLanguage,
+    onSelectLanguage: (com.example.i18n.AppLanguage) -> Unit,
+    onDismiss: () -> Unit
+) {
+    androidx.compose.material3.ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = androidx.compose.ui.res.stringResource(com.example.R.string.language_title),
+                style = MaterialTheme.typography.titleLarge
+            )
+            Text(
+                text = androidx.compose.ui.res.stringResource(com.example.R.string.language_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.foundation.lazy.LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(380.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(com.example.i18n.AppLanguage.entries.size) { index ->
+                    val lang = com.example.i18n.AppLanguage.entries[index]
+                    val isSelected = lang == selectedLanguage
+                    val isRtlLang = com.example.i18n.StudioLocaleManager.isRtl(lang)
+                    StudioGlassCard(
+                        onClick = {
+                            onSelectLanguage(lang)
+                            onDismiss()
+                        },
+                        borderColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
+                        containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f) else MaterialTheme.colorScheme.surfaceContainer,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                                Surface(
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    shape = RoundedCornerShape(8.dp)
+                                ) {
+                                    Text(
+                                        text = lang.codeBadge,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column {
+                                    Text(
+                                        text = if (lang == com.example.i18n.AppLanguage.SYSTEM) {
+                                            androidx.compose.ui.res.stringResource(com.example.R.string.language_system_auto)
+                                        } else {
+                                            lang.nativeName
+                                        },
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+                                    if (lang != com.example.i18n.AppLanguage.SYSTEM) {
+                                        Text(
+                                            text = lang.englishName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                    shape = CircleShape
+                                ) {
+                                    Text(
+                                        text = if (isRtlLang) {
+                                            androidx.compose.ui.res.stringResource(com.example.R.string.layout_badge_rtl)
+                                        } else {
+                                            androidx.compose.ui.res.stringResource(com.example.R.string.layout_badge_ltr)
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CheckCircle,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+

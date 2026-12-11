@@ -148,8 +148,8 @@ fun LongVideoStudioScreen(
     ) {
         item {
             SectionHeader(
-                title = "Long Video Director Studio",
-                subtitle = "Decompose 15s–300s+ stories into chained 4–12s Agnes jobs",
+                title = stringResource(R.string.long_video_title),
+                subtitle = stringResource(R.string.long_video_subtitle),
                 trailing = {
                     OutlinedButton(
                         onClick = { showDirectorChat = true },
@@ -157,7 +157,7 @@ fun LongVideoStudioScreen(
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.Chat, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Director AI")
+                        Text(stringResource(R.string.director_ai_button))
                     }
                 }
             )
@@ -166,12 +166,12 @@ fun LongVideoStudioScreen(
         // 1. Project Concept & Target Duration
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Production Blueprint", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.blueprint_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text("Project Title") },
+                    label = { Text(stringResource(R.string.project_title_label)) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -181,7 +181,7 @@ fun LongVideoStudioScreen(
                 OutlinedTextField(
                     value = concept,
                     onValueChange = { concept = it },
-                    label = { Text("Story Premise & Visual Arc") },
+                    label = { Text(stringResource(R.string.story_concept_label)) },
                     minLines = 3,
                     maxLines = 5,
                     modifier = Modifier
@@ -189,7 +189,7 @@ fun LongVideoStudioScreen(
                         .testTag("long_project_concept_input")
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Target Film Duration", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.target_duration_label), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     presets.forEach { sec ->
                         FilterChip(
@@ -227,7 +227,7 @@ fun LongVideoStudioScreen(
         // 2. Model, Resolution & Aspect Ratio
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Agnes Production Engine", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.select_model_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AgnesVideoModel.entries.forEach { model ->
@@ -265,10 +265,10 @@ fun LongVideoStudioScreen(
         // 3. Visual Continuity Bible
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Visual Continuity Bible", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.continuity_bible_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Maintained across every scene prompt and frame-chained continuation.",
+                    text = stringResource(R.string.continuity_bible_desc),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -344,7 +344,7 @@ fun LongVideoStudioScreen(
                 } else {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Generate Gemini Storyboard (${plannedDurations.size} Scenes)")
+                    Text(stringResource(R.string.generate_storyboard_btn, plannedDurations.size))
                 }
             }
 
@@ -431,7 +431,7 @@ fun LongVideoStudioScreen(
                         .fillMaxWidth()
                         .height(48.dp)
                 ) {
-                    Text("Save Storyboard as Draft")
+                    Text(stringResource(R.string.save_draft_btn))
                 }
             }
         }
@@ -578,16 +578,16 @@ fun StoryboardEditorScreen(
                             OutlinedButton(onClick = { onPause(project.id) }, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Rounded.Pause, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Pause")
+                                Text(stringResource(R.string.pause_btn))
                             }
                             OutlinedButton(onClick = { onCancel(project.id) }, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Rounded.Cancel, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Cancel")
+                                Text(stringResource(R.string.action_cancel))
                             }
                         } else {
                             StudioPrimaryButton(
-                                text = if (project.completedScenes > 0) "Resume" else "Run All",
+                                text = if (project.completedScenes > 0) stringResource(R.string.resume_btn) else stringResource(R.string.run_all_btn),
                                 icon = Icons.Rounded.PlayArrow,
                                 onClick = { onStartOrResume(project.id) },
                                 modifier = Modifier.weight(1f)
@@ -602,7 +602,7 @@ fun StoryboardEditorScreen(
                         ) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Timeline")
+                            Text(stringResource(R.string.timeline_btn))
                         }
                     }
                 }
@@ -710,7 +710,7 @@ fun StoryboardEditorScreen(
                         TextButton(onClick = { previewVideoPath = playable }) {
                             Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Preview")
+                            Text(stringResource(R.string.action_preview))
                         }
                     }
                 }
@@ -740,10 +740,10 @@ fun StoryboardEditorScreen(
                     TextButton(onClick = {
                         onUpdateScene(project.id, sc.id, p, cam, light, sub)
                         editingScene = null
-                    }) { Text("Save") }
+                    }) { Text(stringResource(R.string.action_save)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { editingScene = null }) { Text("Cancel") }
+                    TextButton(onClick = { editingScene = null }) { Text(stringResource(R.string.action_cancel)) }
                 }
             )
         }
@@ -752,10 +752,10 @@ fun StoryboardEditorScreen(
     previewVideoPath?.let { path ->
         AlertDialog(
             onDismissRequest = { previewVideoPath = null },
-            title = { Text("Scene Preview") },
+            title = { Text(stringResource(R.string.action_preview)) },
             text = { StudioVideoPlayer(videoSource = path, autoPlay = true) },
             confirmButton = {
-                TextButton(onClick = { previewVideoPath = null }) { Text("Close") }
+                TextButton(onClick = { previewVideoPath = null }) { Text(stringResource(R.string.action_close)) }
             }
         )
     }

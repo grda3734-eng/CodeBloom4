@@ -48,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import com.example.R
 import com.example.data.agnes.AgnesCapabilities
 import com.example.data.ai.StudioImageSize
 import com.example.data.local.LocalMediaAssetEntity
@@ -104,15 +106,15 @@ fun MediaVaultScreen(
     ) {
         item {
             SectionHeader(
-                title = "Studio Media Vault & AI Generators",
-                subtitle = "Import device media, generate Nano Banana images (1K/2K/4K), or synthesize Gemini voiceovers"
+                title = stringResource(R.string.vault_title),
+                subtitle = stringResource(R.string.vault_subtitle)
             )
         }
 
         // 1. Device Media Pickers (Android Photo Picker + SAF Document Picker)
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Import Device Media", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.import_media_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = "Uses zero-permission Android Photo Picker for images/videos and Document Picker for audio.",
@@ -165,13 +167,13 @@ fun MediaVaultScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("Gemini Nano Banana Image Studio", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.nano_banana_title), style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = aiImagePrompt,
                     onValueChange = { aiImagePrompt = it },
-                    label = { Text("Character, scene keyframe, or style reference prompt") },
+                    label = { Text(stringResource(R.string.prompt_hint)) },
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier
@@ -179,7 +181,7 @@ fun MediaVaultScreen(
                         .testTag("nano_banana_prompt_input")
                 )
                 Spacer(Modifier.height(10.dp))
-                Text("Image Resolution", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.param_resolution), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioImageSize.entries.forEach { size ->
                         FilterChip(
@@ -190,7 +192,7 @@ fun MediaVaultScreen(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("Aspect Ratio", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.param_aspect_ratio), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AgnesCapabilities.supportedAspectRatios.filter { it != "21:9" }.forEach { ratio ->
                         FilterChip(
@@ -203,7 +205,7 @@ fun MediaVaultScreen(
                 Spacer(Modifier.height(12.dp))
                 val isGeneratingImg = aiImageState is UiState.Loading
                 StudioPrimaryButton(
-                    text = if (isGeneratingImg) "Generating ${aiImageSize.label} Asset..." else "Generate Reference Image",
+                    text = if (isGeneratingImg) "Generating ${aiImageSize.label}..." else stringResource(R.string.generate_ref_image),
                     icon = Icons.Rounded.Image,
                     enabled = !isGeneratingImg && aiImagePrompt.isNotBlank(),
                     onClick = { onGenerateAiImage(aiImagePrompt, aiImageRatio, aiImageSize) },
@@ -224,13 +226,13 @@ fun MediaVaultScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     Spacer(Modifier.width(8.dp))
-                    Text("Gemini TTS Voiceover Generator", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.tts_title), style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
                     value = ttsScript,
                     onValueChange = { ttsScript = it },
-                    label = { Text("Narration script for timeline voiceover track") },
+                    label = { Text(stringResource(R.string.tts_title)) },
                     minLines = 2,
                     maxLines = 4,
                     modifier = Modifier
@@ -240,7 +242,7 @@ fun MediaVaultScreen(
                 Spacer(Modifier.height(10.dp))
                 val isTtsLoading = aiTtsState is UiState.Loading
                 StudioPrimaryButton(
-                    text = if (isTtsLoading) "Synthesizing Voiceover..." else "Generate Voiceover Audio",
+                    text = if (isTtsLoading) "..." else stringResource(R.string.generate_voiceover),
                     icon = Icons.Rounded.GraphicEq,
                     enabled = !isTtsLoading && ttsScript.isNotBlank(),
                     onClick = { onGenerateTtsVoiceover(ttsScript) },
@@ -305,8 +307,8 @@ fun MediaVaultScreen(
         // 5. Vault Items List with full metadata
         item {
             SectionHeader(
-                title = "Saved Studio Media (${assets.size})",
-                subtitle = "Verified dimensions, duration, size & MIME type"
+                title = stringResource(R.string.saved_media_title, assets.size),
+                subtitle = stringResource(R.string.vault_subtitle)
             )
         }
 

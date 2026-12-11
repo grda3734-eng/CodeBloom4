@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">Agnes Studio</string>
+    <string name="studio_tagline">KI-Kino &amp; Langfilm-Produktionsstudio</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Studio</string>
+    <string name="nav_create">Erstellen</string>
+    <string name="nav_long_video">Regie</string>
+    <string name="nav_vault">Medien</string>
+    <string name="nav_projects">Projekte</string>
+    <string name="nav_gallery">Galerie</string>
+    <string name="nav_history">Verlauf</string>
+    <string name="nav_settings">Einstellungen</string>
+    <string name="action_back">Zurück</string>
+    <string name="action_cancel">Abbrechen</string>
+    <string name="action_save">Speichern</string>
+    <string name="action_delete">Löschen</string>
+    <string name="action_close">Schließen</string>
+    <string name="action_share">Teilen</string>
+    <string name="action_preview">Vorschau</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tab_sign_in">Anmelden</string>
+    <string name="auth_tab_sign_up">Konto erstellen</string>
+    <string name="auth_hero_badge">KI-VIDEOSTUDIO</string>
+    <string name="auth_welcome_title">Willkommen zurück</string>
+    <string name="auth_signup_title">Studio-Konto erstellen</string>
+    <string name="auth_welcome_subtitle">Melden Sie sich an, um auf Storyboards, Cloud-Projekte und verschlüsselte API-Schlüssel zuzugreifen.</string>
+    <string name="auth_signup_subtitle">Erstellen Sie Ihren privaten Bereich für 4–12s-Szenen und autonome Langfilme.</string>
+    <string name="sign_in_google">Mit Google fortfahren</string>
+    <string name="sign_up_google">Mit Google registrieren</string>
+    <string name="auth_or_divider">ODER WEITER MIT</string>
+    <string name="auth_display_name_label">Creator- oder Studio-Name</string>
+    <string name="auth_email_label">E-Mail-Adresse</string>
+    <string name="auth_email_placeholder">du@studio.com</string>
+    <string name="auth_send_magic_link">Anmelde-Link per E-Mail senden</string>
+    <string name="auth_signup_magic_link">Konto per E-Mail-Link erstellen</string>
+    <string name="auth_magic_link_sent">Bestätigungslink an %1$s gesendet. Öffnen Sie ihn oder fügen Sie die URL unten ein.</string>
+    <string name="auth_paste_link_label">E-Mail-Link-URL einfügen</string>
+    <string name="auth_complete_link_button">Link prüfen &amp; Studio öffnen</string>
+    <string name="auth_provider_notice">Google funktioniert sofort. E-Mail-Link muss in der Firebase Console aktiviert sein.</string>
+    <string name="auth_invalid_email">Bitte gültige E-Mail-Adresse eingeben.</string>
+    <string name="auth_language_button">Sprache</string>
+
+    <!-- Language Picker -->
+    <string name="language_title">Sprache &amp; Layout</string>
+    <string name="language_subtitle">Passt Texte sowie RTL / LTR-Richtung automatisch an</string>
+    <string name="language_system_auto">Systemstandard (Auto)</string>
+    <string name="layout_badge_rtl">RTL</string>
+    <string name="layout_badge_ltr">LTR</string>
+
+    <!-- API Key Setup -->
+    <string name="api_setup_title">Agnes KI verbinden</string>
+    <string name="api_setup_subtitle">Geben Sie Ihren persönlichen Agnes API-Schlüssel einmalig ein. Verschlüsselt per Android Keystore AES-256-GCM.</string>
+    <string name="api_key_card_title">Persönlicher Agnes API-Schlüssel</string>
+    <string name="api_key_input_label">Authorization Bearer Key</string>
+    <string name="api_key_default_model">Standard-Videomodell</string>
+    <string name="validate_and_connect">Prüfen &amp; verbinden</string>
+    <string name="validating_gateway">Verbindung mit apihub.agnes-ai.com wird geprüft...</string>
+    <string name="enter_studio">Agnes Studio öffnen</string>
+    <string name="explore_local_first">Studio &amp; lokalen Editor erkunden</string>
+    <string name="security_notice_title">Sicherheitshinweis</string>
+    <string name="security_notice_body">Ihr Schlüssel wird über Android Keystore verschlüsselt und niemals im Klartext gespeichert.</string>
+    <string name="connected_status">Verbunden</string>
+    <string name="disconnected_status">Nicht verbunden</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_hero_title">Agnes KI Kino-Suite</string>
+    <string name="home_hero_desc">Erzeugen Sie 4–12s-Clips oder 5-Minuten-Produktionen mit nahtloser Bildkontinuität.</string>
+    <string name="home_new_long_video">Neues Langvideo</string>
+    <string name="home_quick_clip">Schnellclip</string>
+    <string name="home_workflows_title">Erstellungsmodi</string>
+    <string name="home_workflows_subtitle">Offizielle Agnes 2.5 Flash &amp; Standard Modi</string>
+    <string name="home_pipeline_title">Produktionspipeline</string>
+    <string name="home_all_projects">Alle Projekte</string>
+    <string name="home_empty_project_title">Starten Sie Ihr erstes Langvideo</string>
+    <string name="home_empty_project_desc">Storyboard mit Gemini planen, Endframes verketten und mit Media3 exportieren.</string>
+    <string name="home_recent_renders">Aktuelle Renders</string>
+    <string name="home_view_all">Alle ansehen</string>
+
+    <!-- Modes & Studio Generation -->
+    <string name="mode_text">Text zu Video</string>
+    <string name="mode_img2video">Bild zu Video</string>
+    <string name="mode_keyframe">Start- &amp; Endframe</string>
+    <string name="mode_reference">Multimodale Referenz</string>
+    <string name="mode_media_art">Medien &amp; KI-Kunst</string>
+    <string name="sub_prompt_camera">Prompt &amp; Kamera</string>
+    <string name="sub_animate_first">Startframe animieren</string>
+    <string name="sub_first_last">Start- &amp; Endframe</string>
+    <string name="sub_multimodal">Bilder, Audio, Video</string>
+    <string name="sub_vault_ai">Tresor, Nano Banana, TTS</string>
+    <string name="select_model_title">Agnes-Modell wählen</string>
+    <string name="director_prompt_title">Regie-Prompt</string>
+    <string name="gemini_enhance">Mit Gemini verfeinern</string>
+    <string name="enhancing">Verfeinerung...</string>
+    <string name="prompt_hint">Motiv, Bewegung, Kamera &amp; Licht beschreiben</string>
+    <string name="gen_params_title">Generierungsparameter</string>
+    <string name="param_duration">Dauer (Sekunden)</string>
+    <string name="param_resolution">Auflösung</string>
+    <string name="param_aspect_ratio">Seitenverhältnis</string>
+    <string name="param_seed">Seed (optional)</string>
+    <string name="generate_video">Video generieren</string>
+    <string name="generating_agnes">Wird mit Agnes erstellt...</string>
+
+    <!-- Long Video & Storyboard -->
+    <string name="long_video_title">Langvideo-Regiestudio</string>
+    <string name="long_video_subtitle">Teilt 15s–300s-Stories in verkettete 4–12s-Szenen</string>
+    <string name="director_ai_button">Regie-KI</string>
+    <string name="blueprint_title">Produktionsplan</string>
+    <string name="project_title_label">Projekttitel</string>
+    <string name="story_concept_label">Handlung &amp; visueller Bogen</string>
+    <string name="target_duration_label">Zieldauer</string>
+    <string name="continuity_bible_title">Visuelle Kontinuitätsbibel</string>
+    <string name="continuity_bible_desc">Bleibt über alle verketteten Szenen konsistent.</string>
+    <string name="generate_storyboard_btn">Gemini-Storyboard erstellen (%1$d Szenen)</string>
+    <string name="start_production">Autonome Produktion starten</string>
+    <string name="save_draft_btn">Als Entwurf speichern</string>
+    <string name="storyboard_btn">Storyboard</string>
+    <string name="timeline_btn">Zeitleiste</string>
+    <string name="pause_btn">Pause</string>
+    <string name="resume_btn">Fortsetzen</string>
+    <string name="run_all_btn">Alle starten</string>
+
+    <!-- Media Vault -->
+    <string name="vault_title">Medientresor &amp; KI-Generatoren</string>
+    <string name="vault_subtitle">Medien importieren, 1K/2K/4K-Bilder oder Gemini-Sprache erzeugen</string>
+    <string name="import_media_title">Gerätemedien importieren</string>
+    <string name="nano_banana_title">Nano Banana Bildstudio</string>
+    <string name="generate_ref_image">Referenzbild erstellen</string>
+    <string name="tts_title">Gemini TTS Sprachgenerator</string>
+    <string name="generate_voiceover">Voiceover erstellen</string>
+    <string name="saved_media_title">Gespeicherte Medien (%1$d)</string>
+
+    <!-- Timeline & Library -->
+    <string name="timeline_title">Media3-Zeitleiste &amp; Export</string>
+    <string name="audio_tracks_title">Audiospuren</string>
+    <string name="add_music">Musik hinzufügen</string>
+    <string name="add_voiceover">Voiceover hinzufügen</string>
+    <string name="export_mp4">MP4 exportieren</string>
+    <string name="save_gallery">In Galerie speichern</string>
+    <string name="projects_title">Studio-Projekte</string>
+    <string name="gallery_title">Videogalerie</string>
+    <string name="history_title">Verlauf</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Einstellungen &amp; Diagnose</string>
+    <string name="dark_theme_title">Dunkles Kino-Design</string>
+    <string name="dark_theme_subtitle">Obsidian-Dunkel vs. Hell</string>
+    <string name="diagnostics_title">Live Agnes API-Diagnose</string>
+    <string name="run_diagnostics_btn">API-Prüfung ausführen</string>
+    <string name="sign_out_btn">Abmelden</string>
+    <string name="account_card_title">Verbundenes Konto</string>
+</resources>

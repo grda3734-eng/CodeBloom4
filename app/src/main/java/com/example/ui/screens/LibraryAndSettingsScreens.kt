@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,10 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
@@ -32,12 +36,13 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,13 +55,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import com.example.R
 import com.example.data.agnes.AgnesVideoModel
 import com.example.data.firebase.GenerationRecordDoc
 import com.example.data.firebase.StudioProjectDoc
+import com.example.i18n.AppLanguage
+import com.example.i18n.StudioLocaleManager
+import com.example.ui.components.LanguagePickerSheet
 import com.example.ui.components.SectionHeader
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StudioGlassCard
@@ -89,10 +99,10 @@ fun ProjectsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Studio Projects",
-                subtitle = "Long-video storyboards, scene checkpoints & timelines",
+                title = stringResource(R.string.projects_title),
+                subtitle = stringResource(R.string.home_empty_project_desc),
                 trailing = {
-                    TextButton(onClick = onNewLongVideo) { Text("+ New") }
+                    TextButton(onClick = onNewLongVideo) { Text("+ ${stringResource(R.string.nav_create)}") }
                 }
             )
         }
@@ -129,15 +139,15 @@ fun ProjectsScreen(
                         OutlinedButton(onClick = { onOpenStoryboard(proj.id) }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Storyboard", maxLines = 1)
+                            Text(stringResource(R.string.storyboard_btn), maxLines = 1)
                         }
                         OutlinedButton(onClick = { onOpenTimeline(proj.id) }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Timeline", maxLines = 1)
+                            Text(stringResource(R.string.timeline_btn), maxLines = 1)
                         }
                         IconButton(onClick = { pendingDeleteId = proj.id }) {
-                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete project")
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.action_delete))
                         }
                     }
                 }
@@ -148,16 +158,16 @@ fun ProjectsScreen(
     pendingDeleteId?.let { id ->
         AlertDialog(
             onDismissRequest = { pendingDeleteId = null },
-            title = { Text("Delete Project?") },
+            title = { Text(stringResource(R.string.action_delete)) },
             text = { Text("This removes the project and all its scenes from Firestore.") },
             confirmButton = {
                 TextButton(onClick = {
                     onDeleteProject(id)
                     pendingDeleteId = null
-                }) { Text("Delete") }
+                }) { Text(stringResource(R.string.action_delete)) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDeleteId = null }) { Text("Cancel") }
+                TextButton(onClick = { pendingDeleteId = null }) { Text(stringResource(R.string.action_cancel)) }
             }
         )
     }
@@ -184,13 +194,13 @@ fun VideoGalleryScreen(
     ) {
         item {
             SectionHeader(
-                title = "Generated Video Gallery",
+                title = stringResource(R.string.gallery_title),
                 subtitle = "${completedGens.size} clips • ${exportedProjects.size} exported films"
             )
         }
 
         if (exportedProjects.isNotEmpty()) {
-            item { Text("Exported Long Videos", style = MaterialTheme.typography.titleMedium) }
+            item { Text(stringResource(R.string.home_pipeline_title), style = MaterialTheme.typography.titleMedium) }
             items(exportedProjects, key = { "exp_${it.id}" }) { proj ->
                 val rawUri = proj.exportedVideoUri.orEmpty()
                 val file = if (rawUri.startsWith("file://")) File(rawUri.removePrefix("file://")) else File(rawUri)
@@ -204,7 +214,7 @@ fun VideoGalleryScreen(
                             OutlinedButton(onClick = { onSaveToGallery(file, proj.title) }, modifier = Modifier.weight(1f)) {
                                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Save Gallery")
+                                Text(stringResource(R.string.save_gallery))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -220,7 +230,7 @@ fun VideoGalleryScreen(
                             ) {
                                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Share")
+                                Text(stringResource(R.string.action_share))
                             }
                         }
                     }
@@ -259,7 +269,7 @@ fun VideoGalleryScreen(
                             ) {
                                 Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Save Gallery")
+                                Text(stringResource(R.string.save_gallery))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -275,7 +285,7 @@ fun VideoGalleryScreen(
                             ) {
                                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(4.dp))
-                                Text("Share")
+                                Text(stringResource(R.string.action_share))
                             }
                         }
                     }
@@ -300,8 +310,8 @@ fun GenerationHistoryScreen(
     ) {
         item {
             SectionHeader(
-                title = "Generation History",
-                subtitle = "Exact Agnes /v1/videos jobs & status audit trail"
+                title = stringResource(R.string.history_title),
+                subtitle = "Agnes /v1/videos"
             )
         }
         if (generationsState is UiState.Loading) {
@@ -348,16 +358,19 @@ fun GenerationHistoryScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsAndDiagnosticsScreen(
+    userDisplayName: String?,
     userEmail: String?,
+    userProviders: List<String>,
     keyState: KeyConnectionUiState,
     isDarkTheme: Boolean,
-    isPersianRtl: Boolean,
+    selectedLanguage: AppLanguage,
     diagnostics: List<DiagnosticTestResult>,
     isRunningDiagnostics: Boolean,
     onToggleDarkTheme: (Boolean) -> Unit,
-    onTogglePersianRtl: (Boolean) -> Unit,
+    onSelectLanguage: (AppLanguage) -> Unit,
     onValidateAndSaveKey: (String, AgnesVideoModel) -> Unit,
     onDeleteKey: () -> Unit,
     onRunDiagnostics: (Boolean) -> Unit,
@@ -365,6 +378,7 @@ fun SettingsAndDiagnosticsScreen(
 ) {
     var newKeyInput by remember { mutableStateOf("") }
     var includeLiveBillableCheck by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier
@@ -375,9 +389,53 @@ fun SettingsAndDiagnosticsScreen(
     ) {
         item {
             SectionHeader(
-                title = "Studio Settings & Diagnostics",
-                subtitle = userEmail ?: "Signed-in Creator Workspace"
+                title = stringResource(R.string.settings_title),
+                subtitle = userEmail ?: userDisplayName ?: stringResource(R.string.studio_tagline)
             )
+        }
+
+        // 0. Connected Account Summary Card
+        item {
+            StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.AccountCircle,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.account_card_title),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = userDisplayName?.takeIf { it.isNotBlank() } ?: userEmail ?: "Agnes Creator",
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        if (!userEmail.isNullOrBlank()) {
+                            Text(
+                                text = userEmail,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (userProviders.isNotEmpty()) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(
+                                text = userProviders.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    }
+                }
+            }
         }
 
         // 1. Personal Agnes API Key Management
@@ -391,16 +449,22 @@ fun SettingsAndDiagnosticsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         Spacer(Modifier.width(8.dp))
-                        Text("Agnes AI API Key", style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.api_key_card_title), style = MaterialTheme.typography.titleMedium)
                     }
-                    StatusPill(status = if (keyState.isConnected) "Connected" else "Disconnected")
+                    StatusPill(
+                        status = if (keyState.isConnected) {
+                            stringResource(R.string.connected_status)
+                        } else {
+                            stringResource(R.string.disconnected_status)
+                        }
+                    )
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = if (keyState.isConnected) {
-                        "Active encrypted key (${keyState.keyHint.orEmpty()}) stored in Android Keystore AES-256-GCM."
+                        "AES-256-GCM (${keyState.keyHint.orEmpty()})"
                     } else {
-                        "No active Agnes API key stored locally."
+                        stringResource(R.string.api_setup_subtitle)
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -409,7 +473,7 @@ fun SettingsAndDiagnosticsScreen(
                 OutlinedTextField(
                     value = newKeyInput,
                     onValueChange = { newKeyInput = it },
-                    label = { Text("Enter or Replace Personal API Key") },
+                    label = { Text(stringResource(R.string.api_key_input_label)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
@@ -417,7 +481,7 @@ fun SettingsAndDiagnosticsScreen(
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     StudioPrimaryButton(
-                        text = if (keyState.isValidating) "Validating..." else "Validate & Save",
+                        text = if (keyState.isValidating) stringResource(R.string.validating_gateway) else stringResource(R.string.validate_and_connect),
                         enabled = !keyState.isValidating && newKeyInput.isNotBlank(),
                         onClick = {
                             onValidateAndSaveKey(newKeyInput, AgnesVideoModel.FLASH)
@@ -432,7 +496,7 @@ fun SettingsAndDiagnosticsScreen(
                             .weight(1f)
                             .height(52.dp)
                     ) {
-                        Text("Delete Key")
+                        Text(stringResource(R.string.action_delete))
                     }
                 }
                 keyState.validationMessage?.let {
@@ -446,20 +510,25 @@ fun SettingsAndDiagnosticsScreen(
             }
         }
 
-        // 2. Theme & Persian RTL Preferences
+        // 2. Theme & Global Multi-Language / Automatic RTL-LTR Preferences
         item {
+            val isRtl = StudioLocaleManager.isRtl(selectedLanguage)
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.Palette, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Dark Cinema Theme", style = MaterialTheme.typography.titleMedium)
-                            Text("Obsidian Void vs Light Studio", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.dark_theme_title), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                stringResource(R.string.dark_theme_subtitle),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                     Switch(
@@ -468,25 +537,44 @@ fun SettingsAndDiagnosticsScreen(
                         modifier = Modifier.testTag("theme_toggle_switch")
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(Modifier.height(14.dp))
+                Surface(
+                    onClick = { showLanguageSheet = true },
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("settings_language_picker_button")
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("Persian RTL Layout (فارسی)", style = MaterialTheme.typography.titleMedium)
-                            Text("Switch between English LTR and Persian RTL", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Icon(Icons.Rounded.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text(stringResource(R.string.language_title), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    text = "${selectedLanguage.nativeName} • ${if (isRtl) stringResource(R.string.layout_badge_rtl) else stringResource(R.string.layout_badge_ltr)}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.secondary
+                                )
+                            }
                         }
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = stringResource(R.string.language_title),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
-                    Switch(
-                        checked = isPersianRtl,
-                        onCheckedChange = onTogglePersianRtl,
-                        modifier = Modifier.testTag("rtl_toggle_switch")
-                    )
                 }
             }
         }
@@ -497,11 +585,11 @@ fun SettingsAndDiagnosticsScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.BugReport, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(8.dp))
-                    Text("Live Agnes API Diagnostics", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.diagnostics_title), style = MaterialTheme.typography.titleMedium)
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "Executes real HTTP checks against https://apihub.agnes-ai.com: invalid key rejection, personal key validation, capability guards, and duration planning.",
+                    text = "https://apihub.agnes-ai.com",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -512,7 +600,7 @@ fun SettingsAndDiagnosticsScreen(
                         onCheckedChange = { includeLiveBillableCheck = it }
                     )
                     Text(
-                        text = "Include live 4s Flash generation job (uses personal Agnes credits)",
+                        text = "Include live 4s Flash generation job",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -527,11 +615,11 @@ fun SettingsAndDiagnosticsScreen(
                     if (isRunningDiagnostics) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(8.dp))
-                        Text("Running Live Verification...")
+                        Text(stringResource(R.string.validating_gateway))
                     } else {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Run API Verification Suite")
+                        Text(stringResource(R.string.run_diagnostics_btn))
                     }
                 }
                 if (diagnostics.isNotEmpty()) {
@@ -561,10 +649,10 @@ fun SettingsAndDiagnosticsScreen(
         // 4. Security & Account Sign Out
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Security & Cloud Proxy Notice", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.security_notice_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    text = "Personal keys are encrypted on-device with Android Keystore AES-256-GCM and never written to Firestore or APK resources. For enterprise server-side Cloud KMS/Secret Manager proxying, deploy the included Cloud Functions template in /firebase-functions/index.js on Firebase Blaze.",
+                    text = stringResource(R.string.security_notice_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -577,9 +665,17 @@ fun SettingsAndDiagnosticsScreen(
                 ) {
                     Icon(Icons.AutoMirrored.Rounded.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Sign Out of Google Account")
+                    Text(stringResource(R.string.sign_out_btn))
                 }
             }
         }
+    }
+
+    if (showLanguageSheet) {
+        LanguagePickerSheet(
+            selectedLanguage = selectedLanguage,
+            onSelectLanguage = onSelectLanguage,
+            onDismiss = { showLanguageSheet = false }
+        )
     }
 }

@@ -1,5 +1,6 @@
 package com.example
 
+import androidx.compose.ui.unit.LayoutDirection
 import com.example.data.agnes.AgnesApiClient
 import com.example.data.agnes.AgnesCapabilities
 import com.example.data.agnes.AgnesCreateResult
@@ -9,11 +10,16 @@ import com.example.data.agnes.AgnesPollResult
 import com.example.data.agnes.AgnesVideoCreateRequest
 import com.example.data.agnes.AgnesVideoModel
 import com.example.data.local.DurationPlanner
+import com.example.i18n.AppLanguage
+import com.example.i18n.StudioLocaleManager
+import com.example.ui.screens.isValidAuthEmail
+import com.example.ui.screens.mapAuthError
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -180,5 +186,46 @@ class ExampleUnitTest {
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun `global languages resolve tags and automatic RTL vs LTR direction accurately`() {
+        assertEquals(AppLanguage.PERSIAN, AppLanguage.fromTag("fa"))
+        assertEquals(AppLanguage.ARABIC, AppLanguage.fromTag("AR"))
+        assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag("unknown"))
+
+        assertTrue(StudioLocaleManager.isRtl(AppLanguage.PERSIAN))
+        assertTrue(StudioLocaleManager.isRtl(AppLanguage.ARABIC))
+        assertEquals(LayoutDirection.Rtl, StudioLocaleManager.layoutDirectionFor(AppLanguage.PERSIAN))
+        assertEquals(LayoutDirection.Rtl, StudioLocaleManager.layoutDirectionFor(AppLanguage.ARABIC))
+
+        val ltrLanguages = listOf(
+            AppLanguage.ENGLISH,
+            AppLanguage.SPANISH,
+            AppLanguage.FRENCH,
+            AppLanguage.GERMAN,
+            AppLanguage.CHINESE,
+            AppLanguage.JAPANESE
+        )
+        ltrLanguages.forEach { lang ->
+            assertFalse("${lang.tag} should be LTR", StudioLocaleManager.isRtl(lang))
+            assertEquals(LayoutDirection.Ltr, StudioLocaleManager.layoutDirectionFor(lang))
+        }
+    }
+
+    @Test
+    fun `auth email validator and error mapper handle sign-in and sign-up cases`() {
+        assertTrue(isValidAuthEmail("creator@studio.com"))
+        assertTrue(isValidAuthEmail("  user.name+1@gmail.com  "))
+        assertFalse(isValidAuthEmail("not-an-email"))
+        assertFalse(isValidAuthEmail("missing@tld"))
+
+        val opNotAllowed = Exception("This operation is not allowed (OPERATION_NOT_ALLOWED)")
+        val mappedOp = mapAuthError(opNotAllowed, "Email Link")
+        assertTrue(mappedOp.contains("Firebase Console"))
+        assertTrue(mappedOp.contains("Email Link"))
+
+        val expired = Exception("Action code has expired")
+        assertTrue(mapAuthError(expired, "Email Link").contains("expired"))
     }
 }

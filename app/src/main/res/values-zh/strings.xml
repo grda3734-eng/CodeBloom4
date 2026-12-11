@@ -1,0 +1,153 @@
+<resources>
+    <string name="app_name">Agnes Studio</string>
+    <string name="studio_tagline">AI 电影创作与长视频自动制片工作室</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">工作室</string>
+    <string name="nav_create">生成</string>
+    <string name="nav_long_video">导演</string>
+    <string name="nav_vault">素材库</string>
+    <string name="nav_projects">项目</string>
+    <string name="nav_gallery">作品库</string>
+    <string name="nav_history">历史</string>
+    <string name="nav_settings">设置</string>
+    <string name="action_back">返回</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_save">保存</string>
+    <string name="action_delete">删除</string>
+    <string name="action_close">关闭</string>
+    <string name="action_share">分享</string>
+    <string name="action_preview">预览</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tab_sign_in">登录账户</string>
+    <string name="auth_tab_sign_up">注册新账户</string>
+    <string name="auth_hero_badge">AI 视频制片工坊</string>
+    <string name="auth_welcome_title">欢迎回来，创作者</string>
+    <string name="auth_signup_title">创建您的工作室账户</string>
+    <string name="auth_welcome_subtitle">登录以访问您的分镜脚本、云端项目与加密的 Agnes API 工作区。</string>
+    <string name="auth_signup_subtitle">注册专属云端工作区，创作 4–12 秒短片或连续长视频作品。</string>
+    <string name="sign_in_google">使用 Google 登录</string>
+    <string name="sign_up_google">使用 Google 注册</string>
+    <string name="auth_or_divider">或通过以下方式继续</string>
+    <string name="auth_display_name_label">创作者或工作室名称</string>
+    <string name="auth_email_label">电子邮箱</string>
+    <string name="auth_email_placeholder">you@studio.com</string>
+    <string name="auth_send_magic_link">发送邮箱免密登录链接</string>
+    <string name="auth_signup_magic_link">通过邮箱验证链接注册</string>
+    <string name="auth_magic_link_sent">验证链接已发送至 %1$s。请在邮件中打开链接或在下方粘贴完整链接。</string>
+    <string name="auth_paste_link_label">粘贴邮箱登录链接 URL</string>
+    <string name="auth_complete_link_button">验证链接并进入工作室</string>
+    <string name="auth_provider_notice">Google 登录立即可用。邮箱链接需在 Firebase 控制台启用对应登录方式。</string>
+    <string name="auth_invalid_email">请输入有效的电子邮箱地址。</string>
+    <string name="auth_language_button">语言</string>
+
+    <!-- Language Picker -->
+    <string name="language_title">语言与排版方向</string>
+    <string name="language_subtitle">自动切换界面语言与 RTL / LTR 布局方向</string>
+    <string name="language_system_auto">跟随系统默认（自动）</string>
+    <string name="layout_badge_rtl">RTL</string>
+    <string name="layout_badge_ltr">LTR</string>
+
+    <!-- API Key Setup -->
+    <string name="api_setup_title">连接 Agnes AI</string>
+    <string name="api_setup_subtitle">只需输入一次您的个人 Agnes API 密钥，应用将使用 Android Keystore AES-256-GCM 加密保存。</string>
+    <string name="api_key_card_title">个人 Agnes API 密钥</string>
+    <string name="api_key_input_label">Bearer 授权密钥</string>
+    <string name="api_key_default_model">默认视频模型</string>
+    <string name="validate_and_connect">验证并连接</string>
+    <string name="validating_gateway">正在与 apihub.agnes-ai.com 验证...</string>
+    <string name="enter_studio">进入 Agnes 工作室</string>
+    <string name="explore_local_first">先体验工作室与本地剪辑器</string>
+    <string name="security_notice_title">安全架构说明</string>
+    <string name="security_notice_body">您的密钥通过 Android Keystore 加密存储，绝不会以明文写入 Firestore 或日志。</string>
+    <string name="connected_status">已连接</string>
+    <string name="disconnected_status">未连接</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_hero_title">Agnes AI 电影工坊</string>
+    <string name="home_hero_desc">生成 4–12 秒片段，或编排长达 5 分钟的自动首尾帧连续电影制作。</string>
+    <string name="home_new_long_video">新建长视频</string>
+    <string name="home_quick_clip">快速短片</string>
+    <string name="home_workflows_title">创作工作流</string>
+    <string name="home_workflows_subtitle">官方 Agnes 2.5 Flash 与 Standard 模式</string>
+    <string name="home_pipeline_title">制片流水线</string>
+    <string name="home_all_projects">全部项目</string>
+    <string name="home_empty_project_title">开启您的首部 AI 长视频</string>
+    <string name="home_empty_project_desc">使用 Gemini 生成多分镜脚本，自动衔接尾帧，并用 Media3 合成导出。</string>
+    <string name="home_recent_renders">近期渲染</string>
+    <string name="home_view_all">查看全部</string>
+
+    <!-- Modes & Studio Generation -->
+    <string name="mode_text">文生视频</string>
+    <string name="mode_img2video">图生视频</string>
+    <string name="mode_keyframe">首尾帧生成</string>
+    <string name="mode_reference">多模态参考</string>
+    <string name="mode_media_art">素材与 AI 绘图</string>
+    <string name="sub_prompt_camera">提示词与运镜</string>
+    <string name="sub_animate_first">驱动首帧画面</string>
+    <string name="sub_first_last">首帧与尾帧控制</string>
+    <string name="sub_multimodal">图像、音频与视频</string>
+    <string name="sub_vault_ai">素材库、Nano Banana、配音</string>
+    <string name="select_model_title">选择 Agnes 模型</string>
+    <string name="director_prompt_title">导演提示词</string>
+    <string name="gemini_enhance">Gemini 优化提示词</string>
+    <string name="enhancing">正在优化...</string>
+    <string name="prompt_hint">描述主体动作、镜头运动、光影与氛围</string>
+    <string name="gen_params_title">生成参数</string>
+    <string name="param_duration">时长（秒）</string>
+    <string name="param_resolution">分辨率</string>
+    <string name="param_aspect_ratio">画幅比例</string>
+    <string name="param_seed">随机种子（可选）</string>
+    <string name="generate_video">生成视频</string>
+    <string name="generating_agnes">Agnes 正在生成...</string>
+
+    <!-- Long Video & Storyboard -->
+    <string name="long_video_title">长视频导演工作室</string>
+    <string name="long_video_subtitle">将 15–300 秒故事拆解为连续 4–12 秒 Agnes 任务</string>
+    <string name="director_ai_button">AI 导演助手</string>
+    <string name="blueprint_title">制片蓝图</string>
+    <string name="project_title_label">项目标题</string>
+    <string name="story_concept_label">故事梗概与视觉脉络</string>
+    <string name="target_duration_label">目标成片时长</string>
+    <string name="continuity_bible_title">视觉连贯性设定集</string>
+    <string name="continuity_bible_desc">自动贯穿于每个串联分镜提示词中。</string>
+    <string name="generate_storyboard_btn">生成 Gemini 分镜脚本（%1$d 场）</string>
+    <string name="start_production">启动全自动制片</string>
+    <string name="save_draft_btn">保存为脚本草稿</string>
+    <string name="storyboard_btn">分镜脚本</string>
+    <string name="timeline_btn">时间线</string>
+    <string name="pause_btn">暂停</string>
+    <string name="resume_btn">继续</string>
+    <string name="run_all_btn">全部运行</string>
+
+    <!-- Media Vault -->
+    <string name="vault_title">媒体素材库与 AI 生成工具</string>
+    <string name="vault_subtitle">导入本地素材、生成 1K/2K/4K 图像或 Gemini 语音旁白</string>
+    <string name="import_media_title">导入设备媒体</string>
+    <string name="nano_banana_title">Gemini Nano Banana 图像工作室</string>
+    <string name="generate_ref_image">生成参考图像</string>
+    <string name="tts_title">Gemini TTS 旁白语音生成</string>
+    <string name="generate_voiceover">生成旁白音频</string>
+    <string name="saved_media_title">已保存素材（%1$d）</string>
+
+    <!-- Timeline & Library -->
+    <string name="timeline_title">Media3 时间线与导出工作室</string>
+    <string name="audio_tracks_title">音轨混音</string>
+    <string name="add_music">添加背景音乐</string>
+    <string name="add_voiceover">添加配音</string>
+    <string name="export_mp4">导出 MP4</string>
+    <string name="save_gallery">保存到相册</string>
+    <string name="projects_title">工作室项目</string>
+    <string name="gallery_title">视频作品库</string>
+    <string name="history_title">生成历史记录</string>
+
+    <!-- Settings -->
+    <string name="settings_title">设置与 API 诊断</string>
+    <string name="dark_theme_title">暗黑影院主题</string>
+    <string name="dark_theme_subtitle">深邃黑曜石 / 明亮工作室</string>
+    <string name="diagnostics_title">Agnes API 实时诊断</string>
+    <string name="run_diagnostics_btn">运行 API 验证套件</string>
+    <string name="sign_out_btn">退出登录</string>
+    <string name="account_card_title">已连接账户</string>
+</resources>

@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
@@ -128,32 +129,32 @@ fun HomeDashboardScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         StatusPill(
-                            status = if (keyState.isConnected) "Connected" else "Setup Key",
+                            status = stringResource(if (keyState.isConnected) R.string.connected_status else R.string.disconnected_status),
                             modifier = Modifier.testTag("home_connection_pill")
                         )
                         TextButton(onClick = onOpenSettings) {
                             Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(keyState.keyHint ?: "API Key")
+                            Text(keyState.keyHint ?: stringResource(R.string.nav_settings))
                         }
                     }
 
                     Column {
                         Text(
-                            text = "Agnes AI Cinema Suite",
+                            text = stringResource(R.string.home_hero_title),
                             style = MaterialTheme.typography.headlineLarge,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Generate 4–12s scenes or orchestrate autonomous 5-minute productions with frame continuity.",
+                            text = stringResource(R.string.home_hero_desc),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             StudioPrimaryButton(
-                                text = "New Long Video",
+                                text = stringResource(R.string.home_new_long_video),
                                 icon = Icons.Rounded.Movie,
                                 onClick = onOpenLongVideoStudio,
                                 modifier = Modifier
@@ -161,7 +162,7 @@ fun HomeDashboardScreen(
                                     .testTag("hero_long_video_button")
                             )
                             StudioPrimaryButton(
-                                text = "Quick Clip",
+                                text = stringResource(R.string.home_quick_clip),
                                 icon = Icons.Rounded.AutoAwesome,
                                 onClick = { onOpenSingleMode(AgnesGenerationMode.TEXT) },
                                 modifier = Modifier
@@ -177,15 +178,15 @@ fun HomeDashboardScreen(
         // 2. Quick Launch Creation Modes (All 4 Official Agnes Modes + Media Vault)
         item {
             SectionHeader(
-                title = "Creation Workflows",
-                subtitle = "Official Agnes 2.5 Flash & Standard modes"
+                title = stringResource(R.string.home_workflows_title),
+                subtitle = stringResource(R.string.home_workflows_subtitle)
             )
             Spacer(Modifier.height(10.dp))
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 item {
                     WorkflowQuickCard(
-                        title = "Text to Video",
-                        subtitle = "Prompt & camera",
+                        title = stringResource(R.string.mode_text),
+                        subtitle = stringResource(R.string.sub_prompt_camera),
                         icon = Icons.Rounded.AutoAwesome,
                         accent = CinemaAmber,
                         tag = "card_text_to_video",
@@ -194,8 +195,8 @@ fun HomeDashboardScreen(
                 }
                 item {
                     WorkflowQuickCard(
-                        title = "Image to Video",
-                        subtitle = "Animate first frame",
+                        title = stringResource(R.string.mode_img2video),
+                        subtitle = stringResource(R.string.sub_animate_first),
                         icon = Icons.Rounded.Image,
                         accent = AnamorphicCyan,
                         tag = "card_image_to_video",
@@ -204,8 +205,8 @@ fun HomeDashboardScreen(
                 }
                 item {
                     WorkflowQuickCard(
-                        title = "Keyframe",
-                        subtitle = "First & last frame",
+                        title = stringResource(R.string.mode_keyframe),
+                        subtitle = stringResource(R.string.sub_first_last),
                         icon = Icons.Rounded.Compare,
                         accent = StudioViolet,
                         tag = "card_keyframe",
@@ -214,8 +215,8 @@ fun HomeDashboardScreen(
                 }
                 item {
                     WorkflowQuickCard(
-                        title = "Reference Media",
-                        subtitle = "Images, audio, video",
+                        title = stringResource(R.string.mode_reference),
+                        subtitle = stringResource(R.string.sub_multimodal),
                         icon = Icons.Rounded.Layers,
                         accent = CinemaAmber,
                         tag = "card_reference",
@@ -224,8 +225,8 @@ fun HomeDashboardScreen(
                 }
                 item {
                     WorkflowQuickCard(
-                        title = "Media & AI Art",
-                        subtitle = "Vault, Nano Banana, TTS",
+                        title = stringResource(R.string.mode_media_art),
+                        subtitle = stringResource(R.string.sub_vault_ai),
                         icon = Icons.Rounded.PermMedia,
                         accent = AnamorphicCyan,
                         tag = "card_media_vault",
@@ -238,11 +239,11 @@ fun HomeDashboardScreen(
         // 3. Active Production Project Spotlight
         item {
             SectionHeader(
-                title = "Production Pipeline",
-                subtitle = "${projects.size} studio projects",
+                title = stringResource(R.string.home_pipeline_title),
+                subtitle = "${projects.size} ${stringResource(R.string.nav_projects)}",
                 trailing = {
                     TextButton(onClick = onOpenProjects) {
-                        Text("All Projects")
+                        Text(stringResource(R.string.home_all_projects))
                         Spacer(Modifier.width(4.dp))
                         Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, modifier = Modifier.size(16.dp))
                     }
@@ -258,7 +259,7 @@ fun HomeDashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Image(
                             painter = painterResource(id = R.drawable.img_empty_storyboard),
-                            contentDescription = "Empty storyboard",
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(78.dp)
@@ -267,12 +268,12 @@ fun HomeDashboardScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Launch Your First Long Video",
+                                text = stringResource(R.string.home_empty_project_title),
                                 style = MaterialTheme.typography.titleMedium
                             )
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Auto-generate a multi-scene storyboard with Gemini, chain final frames automatically, and assemble in Media3.",
+                                text = stringResource(R.string.home_empty_project_desc),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -300,7 +301,7 @@ fun HomeDashboardScreen(
                     }
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "${activeProject.completedScenes}/${activeProject.sceneCount} scenes • ${activeProject.targetDurationSec}s • ${activeProject.model}",
+                        text = "${activeProject.completedScenes}/${activeProject.sceneCount} • ${activeProject.targetDurationSec}s • ${activeProject.model}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -320,12 +321,12 @@ fun HomeDashboardScreen(
                         TextButton(onClick = { onOpenProject(activeProject.id) }) {
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Storyboard")
+                            Text(stringResource(R.string.storyboard_btn))
                         }
                         TextButton(onClick = { onOpenTimeline(activeProject.id) }) {
                             Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Timeline Editor")
+                            Text(stringResource(R.string.timeline_btn))
                         }
                     }
                 }
@@ -339,21 +340,21 @@ fun HomeDashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 ShortcutTile(
-                    title = "Gallery",
+                    title = stringResource(R.string.nav_gallery),
                     count = generations.count { it.status == "completed" }.toString(),
                     icon = Icons.Rounded.VideoLibrary,
                     onClick = onOpenGallery,
                     modifier = Modifier.weight(1f)
                 )
                 ShortcutTile(
-                    title = "History",
+                    title = stringResource(R.string.nav_history),
                     count = generations.size.toString(),
                     icon = Icons.Rounded.History,
                     onClick = onOpenHistory,
                     modifier = Modifier.weight(1f)
                 )
                 ShortcutTile(
-                    title = "Projects",
+                    title = stringResource(R.string.nav_projects),
                     count = projects.size.toString(),
                     icon = Icons.Rounded.FolderCopy,
                     onClick = onOpenProjects,
@@ -366,9 +367,9 @@ fun HomeDashboardScreen(
         if (generations.isNotEmpty()) {
             item {
                 SectionHeader(
-                    title = "Recent Renders",
+                    title = stringResource(R.string.home_recent_renders),
                     trailing = {
-                        TextButton(onClick = onOpenHistory) { Text("View All") }
+                        TextButton(onClick = onOpenHistory) { Text(stringResource(R.string.home_view_all)) }
                     }
                 )
             }

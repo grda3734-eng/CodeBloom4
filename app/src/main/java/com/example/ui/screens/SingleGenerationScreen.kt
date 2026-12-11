@@ -183,8 +183,8 @@ fun SingleGenerationScreen(
     ) {
         item {
             SectionHeader(
-                title = "Agnes AI Video Studio",
-                subtitle = "Official /v1/videos compliant generator"
+                title = stringResource(R.string.app_name),
+                subtitle = stringResource(R.string.home_workflows_subtitle)
             )
         }
 
@@ -192,10 +192,16 @@ fun SingleGenerationScreen(
         item {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(AgnesGenerationMode.entries) { mode ->
+                    val modeLabel = when (mode) {
+                        AgnesGenerationMode.TEXT -> stringResource(R.string.mode_text)
+                        AgnesGenerationMode.IMG2VIDEO -> stringResource(R.string.mode_img2video)
+                        AgnesGenerationMode.KEYFRAME -> stringResource(R.string.mode_keyframe)
+                        AgnesGenerationMode.REFERENCE -> stringResource(R.string.mode_reference)
+                    }
                     FilterChip(
                         selected = selectedMode == mode,
                         onClick = { selectedMode = mode },
-                        label = { Text(mode.label) },
+                        label = { Text(modeLabel) },
                         modifier = Modifier.testTag("mode_chip_${mode.apiValue}")
                     )
                 }
@@ -205,7 +211,7 @@ fun SingleGenerationScreen(
         // 2. Model Selector (Enforcing strict catalog capabilities)
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Select Agnes Model", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.select_model_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AgnesVideoModel.entries.forEach { model ->
@@ -241,7 +247,7 @@ fun SingleGenerationScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("Director Prompt", style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.director_prompt_title), style = MaterialTheme.typography.titleMedium)
                     TextButton(
                         onClick = {
                             onEnhancePrompt(prompt, selectedMode) { enhanced ->
@@ -252,13 +258,13 @@ fun SingleGenerationScreen(
                     ) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (singleGenState.isEnhancingPrompt) "Enhancing..." else "Gemini Enhance")
+                        Text(stringResource(if (singleGenState.isEnhancingPrompt) R.string.enhancing else R.string.gemini_enhance))
                     }
                 }
                 OutlinedTextField(
                     value = prompt,
                     onValueChange = { prompt = it },
-                    label = { Text("Describe subject, motion, camera & lighting") },
+                    label = { Text(stringResource(R.string.prompt_hint)) },
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier
@@ -507,10 +513,10 @@ fun SingleGenerationScreen(
         // 5. Parameters: Duration, Resolution, Aspect Ratio, Seed
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Generation Parameters", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.gen_params_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(10.dp))
 
-                Text("Duration (seconds)", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.param_duration), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AgnesCapabilities.supportedDurations.forEach { sec ->
                         FilterChip(
@@ -522,7 +528,7 @@ fun SingleGenerationScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text("Resolution", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.param_resolution), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     selectedModel.supportedResolutions.forEach { res ->
                         FilterChip(
@@ -534,7 +540,7 @@ fun SingleGenerationScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text("Aspect Ratio", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.param_aspect_ratio), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AgnesCapabilities.supportedAspectRatios.forEach { ratio ->
                         FilterChip(
@@ -549,7 +555,7 @@ fun SingleGenerationScreen(
                 OutlinedTextField(
                     value = seedText,
                     onValueChange = { seedText = it.filter { ch -> ch.isDigit() } },
-                    label = { Text("Seed (optional integer)") },
+                    label = { Text(stringResource(R.string.param_seed)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -565,7 +571,7 @@ fun SingleGenerationScreen(
             }
 
             StudioPrimaryButton(
-                text = if (singleGenState.isSubmitting) "Generating with Agnes..." else stringResource(R.string.generate_video),
+                text = stringResource(if (singleGenState.isSubmitting) R.string.generating_agnes else R.string.generate_video),
                 icon = Icons.Rounded.Movie,
                 enabled = !singleGenState.isSubmitting && prompt.isNotBlank() && !isMediaMissing,
                 onClick = {

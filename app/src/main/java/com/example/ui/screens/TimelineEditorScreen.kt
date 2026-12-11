@@ -146,8 +146,8 @@ fun TimelineEditorScreen(
     ) {
         item {
             SectionHeader(
-                title = "Media3 Timeline & Export Studio",
-                subtitle = project?.title ?: "Assemble, trim, mix audio tracks & export MP4"
+                title = stringResource(R.string.timeline_title),
+                subtitle = project?.title ?: stringResource(R.string.studio_tagline)
             )
         }
 
@@ -198,7 +198,7 @@ fun TimelineEditorScreen(
         // 2. Audio Mixing Tracks (Looped Background Music + Voiceover)
         item {
             StudioGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text("Audio Tracks (Media3 Composition)", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.audio_tracks_title), style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = "Combine scene audio with a looped background score and a Gemini TTS or recorded voiceover.",
@@ -213,7 +213,7 @@ fun TimelineEditorScreen(
                     ) {
                         Icon(Icons.Rounded.AudioFile, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (bgmUri == null) "Add Music" else "Change Music", maxLines = 1)
+                        Text(stringResource(R.string.add_music), maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = { voPicker.launch(arrayOf("audio/*")) },
@@ -221,7 +221,7 @@ fun TimelineEditorScreen(
                     ) {
                         Icon(Icons.Rounded.GraphicEq, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(if (voiceoverUri == null) "Add Voiceover" else "Change VO", maxLines = 1)
+                        Text(stringResource(R.string.add_voiceover), maxLines = 1)
                     }
                 }
                 if (bgmUri != null || voiceoverUri != null) {
@@ -398,7 +398,7 @@ fun TimelineEditorScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Save Gallery")
+                            Text(stringResource(R.string.save_gallery))
                         }
                         OutlinedButton(
                             onClick = {
@@ -418,7 +418,7 @@ fun TimelineEditorScreen(
                         ) {
                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Share")
+                            Text(stringResource(R.string.action_share))
                         }
                     }
                 }

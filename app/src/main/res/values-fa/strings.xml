@@ -1,6 +1,8 @@
 <resources>
     <string name="app_name">استودیو اگنس</string>
     <string name="studio_tagline">استودیوی هوشمند تولید ویدئو و فیلم‌سازی طولانی</string>
+
+    <!-- Navigation -->
     <string name="nav_home">استودیو</string>
     <string name="nav_create">تولید</string>
     <string name="nav_long_video">کارگردان</string>
@@ -9,18 +11,143 @@
     <string name="nav_gallery">گالری</string>
     <string name="nav_history">تاریخچه</string>
     <string name="nav_settings">تنظیمات</string>
+    <string name="action_back">بازگشت</string>
+    <string name="action_cancel">انصراف</string>
+    <string name="action_save">ذخیره</string>
+    <string name="action_delete">حذف</string>
+    <string name="action_close">بستن</string>
+    <string name="action_share">اشتراک‌گذاری</string>
+    <string name="action_preview">پیش‌نمایش</string>
+
+    <!-- Auth Screen -->
+    <string name="auth_tab_sign_in">ورود به حساب</string>
+    <string name="auth_tab_sign_up">ایجاد حساب</string>
+    <string name="auth_hero_badge">استودیو ویدئویی هوش مصنوعی</string>
+    <string name="auth_welcome_title">خوش آمدید، فیلم‌ساز</string>
+    <string name="auth_signup_title">حساب استودیوی خود را بسازید</string>
+    <string name="auth_welcome_subtitle">برای دسترسی به استوری‌بوردها، پروژه‌های ابری و کلید رمزنگاری‌شده اگنس وارد شوید.</string>
+    <string name="auth_signup_subtitle">یک فضای کار خصوصی برای ساخت صحنه‌های ۴ تا ۱۲ ثانیه‌ای و فیلم‌های طولانی بسازید.</string>
     <string name="sign_in_google">ورود با حساب گوگل</string>
+    <string name="sign_up_google">ثبت‌نام با حساب گوگل</string>
+    <string name="auth_or_divider">یا ادامه دهید با</string>
+    <string name="auth_display_name_label">نام سازنده یا استودیو</string>
+    <string name="auth_email_label">نشانی ایمیل</string>
+    <string name="auth_email_placeholder">you@studio.com</string>
+    <string name="auth_send_magic_link">ارسال لینک ورود به ایمیل</string>
+    <string name="auth_signup_magic_link">ثبت‌نام با لینک تأیید ایمیل</string>
+    <string name="auth_magic_link_sent">لینک ورود به %1$s ارسال شد. لینک را باز کنید یا نشانی کامل آن را در کادر زیر وارد کنید.</string>
+    <string name="auth_paste_link_label">نشانی کامل لینک ایمیل</string>
+    <string name="auth_complete_link_button">تأیید لینک و ورود به استودیو</string>
+    <string name="auth_provider_notice">ورود با گوگل بلافاصله فعال است. ورود با لینک ایمیل نیازمند فعال‌سازی Email Link در کنسول فایربیس است.</string>
+    <string name="auth_invalid_email">لطفاً یک نشانی ایمیل معتبر وارد کنید.</string>
+    <string name="auth_language_button">زبان</string>
+
+    <!-- Language Picker -->
+    <string name="language_title">زبان و جهت چیدمان</string>
+    <string name="language_subtitle">تنظیم خودکار متن و چینش راست‌به‌چپ یا چپ‌به‌راست</string>
+    <string name="language_system_auto">زبان پیش‌فرض سیستم (خودکار)</string>
+    <string name="layout_badge_rtl">RTL</string>
+    <string name="layout_badge_ltr">LTR</string>
+
+    <!-- API Key Setup -->
     <string name="api_setup_title">اتصال به هوش مصنوعی اگنس</string>
-    <string name="api_setup_subtitle">کلید API شخصی اگنس خود را یک‌بار وارد کنید. کلید شما به‌صورت رمزنگاری‌شده با Android Keystore نگهداری می‌شود.</string>
+    <string name="api_setup_subtitle">کلید API شخصی اگنس خود را یک‌بار وارد کنید. کلید با Android Keystore AES-256-GCM رمزنگاری می‌شود.</string>
+    <string name="api_key_card_title">کلید شخصی اگنس</string>
+    <string name="api_key_input_label">کلید Bearer</string>
+    <string name="api_key_default_model">مدل ویدئویی پیش‌فرض</string>
     <string name="validate_and_connect">اعتبارسنجی و اتصال</string>
+    <string name="validating_gateway">در حال اعتبارسنجی با سرور اگنس...</string>
+    <string name="enter_studio">ورود به استودیو اگنس</string>
+    <string name="explore_local_first">مشاهده استودیو و ویرایشگر محلی</string>
+    <string name="security_notice_title">اعلامیه امنیت کلید</string>
+    <string name="security_notice_body">کلید شخصی شما با Android Keystore رمزنگاری شده و هرگز در متن ساده، Firestore یا گزارش‌ها ذخیره نمی‌شود.</string>
     <string name="connected_status">متصل</string>
     <string name="disconnected_status">متصل نیست</string>
+
+    <!-- Home Dashboard -->
+    <string name="home_hero_title">مجموعه سینمایی اگنس</string>
+    <string name="home_hero_desc">ساخت کلیپ‌های ۴ تا ۱۲ ثانیه‌ای یا تولید خودکار فیلم‌های ۵ دقیقه‌ای با پیوستگی تصویر.</string>
+    <string name="home_new_long_video">فیلم طولانی جدید</string>
+    <string name="home_quick_clip">کلیپ سریع</string>
+    <string name="home_workflows_title">جریان‌های تولید</string>
+    <string name="home_workflows_subtitle">حالت‌های رسمی Agnes 2.5 Flash و Standard</string>
+    <string name="home_pipeline_title">خط تولید پروژه‌ها</string>
+    <string name="home_all_projects">همه پروژه‌ها</string>
+    <string name="home_empty_project_title">اولین فیلم طولانی خود را بسازید</string>
+    <string name="home_empty_project_desc">طراحی خودکار استوری‌بورد با جمنای، اتصال فریم‌های پایانی و تدوین نهایی در Media3.</string>
+    <string name="home_recent_renders">تولیدهای اخیر</string>
+    <string name="home_view_all">مشاهده همه</string>
+
+    <!-- Modes & Studio Generation -->
     <string name="mode_text">متن به ویدئو</string>
     <string name="mode_img2video">تصویر به ویدئو</string>
     <string name="mode_keyframe">فریم اول و آخر</string>
     <string name="mode_reference">مرجع چندرسانه‌ای</string>
+    <string name="mode_media_art">رسانه و هنر هوش مصنوعی</string>
+    <string name="sub_prompt_camera">پرامپت و دوربین</string>
+    <string name="sub_animate_first">پویانمایی فریم اول</string>
+    <string name="sub_first_last">فریم اول و آخر</string>
+    <string name="sub_multimodal">تصویر، صدا و ویدئو</string>
+    <string name="sub_vault_ai">گنجینه، نانو بنانا، گفتار</string>
+    <string name="select_model_title">انتخاب مدل اگنس</string>
+    <string name="director_prompt_title">پرامپت کارگردانی</string>
+    <string name="gemini_enhance">بهبود با جمنای</string>
+    <string name="enhancing">در حال بهبود...</string>
+    <string name="prompt_hint">سوژه، حرکت، دوربین و نورپردازی را توصیف کنید</string>
+    <string name="gen_params_title">تنظیمات تولید</string>
+    <string name="param_duration">مدت زمان (ثانیه)</string>
+    <string name="param_resolution">کیفیت تصویر</string>
+    <string name="param_aspect_ratio">نسبت تصویر</string>
+    <string name="param_seed">بذر تصادفی (اختیاری)</string>
     <string name="generate_video">تولید ویدئو</string>
+    <string name="generating_agnes">در حال تولید با اگنس...</string>
+
+    <!-- Long Video & Storyboard -->
+    <string name="long_video_title">استودیو کارگردانی فیلم طولانی</string>
+    <string name="long_video_subtitle">تقسیم داستان‌های ۱۵ تا ۳۰۰ ثانیه‌ای به صحنه‌های زنجیره‌ای ۴ تا ۱۲ ثانیه</string>
+    <string name="director_ai_button">دستیار کارگردان</string>
+    <string name="blueprint_title">طرح اولیه تولید</string>
+    <string name="project_title_label">عنوان پروژه</string>
+    <string name="story_concept_label">ایده داستان و مسیر بصری</string>
+    <string name="target_duration_label">مدت زمان هدف فیلم</string>
+    <string name="continuity_bible_title">راهنمای پیوستگی بصری</string>
+    <string name="continuity_bible_desc">در تمام صحنه‌ها و فریم‌های زنجیره‌ای حفظ می‌شود.</string>
+    <string name="generate_storyboard_btn">طراحی استوری‌بورد جمنای (%1$d صحنه)</string>
+    <string name="start_production">شروع تولید خودکار</string>
+    <string name="save_draft_btn">ذخیره پیش‌نویس استوری‌بورد</string>
+    <string name="storyboard_btn">استوری‌بورد</string>
+    <string name="timeline_btn">تایم‌لاین</string>
+    <string name="pause_btn">توقف موقت</string>
+    <string name="resume_btn">ادامه</string>
+    <string name="run_all_btn">اجرای همه</string>
+
+    <!-- Media Vault -->
+    <string name="vault_title">گنجینه رسانه و تولیدگرهای هوشمند</string>
+    <string name="vault_subtitle">وارد کردن رسانه، ساخت تصویر 1K/2K/4K یا تولید صدای گوینده</string>
+    <string name="import_media_title">وارد کردن رسانه از دستگاه</string>
+    <string name="nano_banana_title">استودیو تصویر Nano Banana جمنای</string>
+    <string name="generate_ref_image">تولید تصویر مرجع</string>
+    <string name="tts_title">تولیدگر صدای گوینده جمنای</string>
+    <string name="generate_voiceover">تولید صدای گوینده</string>
+    <string name="saved_media_title">رسانه‌های ذخیره‌شده (%1$d)</string>
+
+    <!-- Timeline & Library -->
+    <string name="timeline_title">تایم‌لاین و خروجی Media3</string>
+    <string name="audio_tracks_title">لاین‌های صدا (ترکیب Media3)</string>
+    <string name="add_music">افزودن موسیقی</string>
+    <string name="add_voiceover">افزودن صداگذاری</string>
     <string name="export_mp4">خروجی MP4</string>
     <string name="save_gallery">ذخیره در گالری</string>
-    <string name="start_production">شروع تولید خودکار</string>
+    <string name="projects_title">پروژه‌های استودیو</string>
+    <string name="gallery_title">گالری ویدئوهای تولیدشده</string>
+    <string name="history_title">تاریخچه تولیدها</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات و عیب‌یابی</string>
+    <string name="dark_theme_title">تم سینمایی تیره</string>
+    <string name="dark_theme_subtitle">حالت شب ابسیدین یا روشن</string>
+    <string name="diagnostics_title">بررسی زنده API اگنس</string>
+    <string name="run_diagnostics_btn">اجرای تست‌های بررسی API</string>
+    <string name="sign_out_btn">خروج از حساب</string>
+    <string name="account_card_title">حساب کاربری متصل</string>
 </resources>
